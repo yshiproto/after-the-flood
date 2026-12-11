@@ -22,41 +22,76 @@ dd {
 }
 
 .app {
-	display: grid;
-	grid-template-rows: auto 1fr;
+	display: flex;
+	flex-direction: column;
 	min-height: 100vh;
 }
 
-.app-header {
+.top-bar {
 	display: flex;
-	align-items: baseline;
-	gap: var(--space-3);
-	padding: var(--space-3) var(--space-5);
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2) var(--space-5);
+	padding: var(--space-2) var(--space-5);
 	border-bottom: 1px solid var(--color-border);
 	background: var(--color-surface);
 }
 
-.app-header h1 {
+.top-bar h1 {
 	font-size: 20px;
 	letter-spacing: 0.02em;
 }
 
-.app-header p {
+.top-bar-stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+
+.top-bar-stats div {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-2);
+	padding: var(--space-1) var(--space-3);
+	border-radius: var(--radius-small);
+	background: var(--color-surface-muted);
+}
+
+.top-bar-stats dt {
 	color: var(--color-ink-muted);
+	font-size: 13px;
+}
+
+.top-bar-stats dd {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
 }
 
 .game-layout {
+	flex: 1;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 340px;
+	grid-template-columns: minmax(0, 1fr) 380px;
+	align-items: start;
 	gap: var(--space-4);
 	padding: var(--space-4) var(--space-5);
-	min-height: 0;
+}
+
+.map-column {
+	position: sticky;
+	top: var(--space-4);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	min-width: 0;
+	max-height: calc(100vh - 100px);
 }
 
 .map-frame {
 	position: relative;
+	flex: none;
 	min-width: 0;
-	height: clamp(360px, calc(100vh - 110px), 640px);
+	height: clamp(320px, calc(100vh - 290px), 560px);
 	border-radius: var(--radius-large);
 	background: radial-gradient(ellipse at 45% 40%, var(--color-map), #d5c3a5);
 	box-shadow: var(--shadow-card);
@@ -213,7 +248,7 @@ dd {
 }
 
 .debug-panel {
-	grid-column: 1 / -1;
+	margin: 0 var(--space-5) var(--space-4);
 	padding: var(--space-3);
 	border: 1px dashed var(--color-border);
 	border-radius: var(--radius-large);
@@ -237,9 +272,364 @@ dd {
 	text-align: left;
 }
 
+button {
+	font: inherit;
+}
+
+.primary,
+.action-apply,
+.end-week-button,
+.dialog-actions button {
+	padding: var(--space-2) var(--space-4);
+	border: 1px solid var(--color-ink);
+	border-radius: var(--radius-small);
+	background: var(--color-surface);
+	color: var(--color-ink);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.primary,
+.end-week-button,
+.dialog-actions button.primary {
+	background: var(--color-ink);
+	color: var(--color-surface);
+}
+
+.primary:focus-visible,
+.action-apply:focus-visible,
+.end-week-button:focus-visible,
+.dialog-actions button:focus-visible,
+.results h2:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.action-panel {
+	display: grid;
+	gap: var(--space-2);
+}
+
+.action-panel h2 {
+	font-size: 16px;
+}
+
+.action-list {
+	display: grid;
+	gap: var(--space-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.action-card {
+	display: grid;
+	gap: var(--space-1);
+	padding: var(--space-3);
+	border-radius: var(--radius-large);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+	font-size: 14px;
+}
+
+.action-card-header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-2);
+}
+
+.action-card h3 {
+	font-size: 15px;
+}
+
+.action-cost {
+	font-weight: 700;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.durability {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	font-weight: 600;
+}
+
+.durability-permanent {
+	color: var(--color-permanent);
+}
+
+.durability-temporary {
+	color: var(--color-temporary);
+}
+
+.action-effects {
+	margin: 0;
+	padding-left: var(--space-4);
+}
+
+.action-projection {
+	color: var(--color-ink-muted);
+}
+
+.action-reason {
+	padding: var(--space-1) var(--space-2);
+	border-left: 3px solid var(--color-warning);
+	background: var(--color-warning-surface);
+	color: var(--color-ink);
+	font-weight: 600;
+}
+
+.action-apply {
+	justify-self: start;
+}
+
+.action-card.is-disabled .action-apply {
+	border-color: var(--color-border);
+	color: var(--color-ink-muted);
+	cursor: not-allowed;
+}
+
+.event-log {
+	flex: 1;
+	min-height: 120px;
+	padding: var(--space-3);
+	border-radius: var(--radius-large);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+	overflow-y: auto;
+	font-size: 14px;
+}
+
+.event-log h2 {
+	margin-bottom: var(--space-2);
+	font-size: 15px;
+}
+
+.event-log-weeks,
+.event-log-weeks ul {
+	display: grid;
+	gap: var(--space-1);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.event-log-weeks h3 {
+	font-size: 13px;
+	color: var(--color-ink-muted);
+}
+
+.event-log-weeks ul li {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-3);
+}
+
+.event-cost {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.event-empty {
+	color: var(--color-ink-muted);
+}
+
+.end-week-bar {
+	position: sticky;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--space-4);
+	padding: var(--space-2) var(--space-5);
+	border-top: 1px solid var(--color-border);
+	background: var(--color-surface);
+}
+
+.actions-remaining {
+	font-weight: 600;
+}
+
+.confirm-dialog,
+.week-report {
+	border: none;
+	border-radius: var(--radius-large);
+	background: var(--color-surface);
+	color: var(--color-ink);
+	box-shadow: 0 12px 40px rgb(43 35 28 / 0.35);
+}
+
+.confirm-dialog {
+	display: none;
+	max-width: 380px;
+	padding: var(--space-5);
+}
+
+.confirm-dialog[open] {
+	display: grid;
+	gap: var(--space-3);
+}
+
+.confirm-dialog::backdrop {
+	background: rgb(43 35 28 / 0.45);
+}
+
+.dialog-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--space-2);
+}
+
+.modal-backdrop {
+	position: fixed;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: var(--space-4);
+	background: rgb(43 35 28 / 0.45);
+	overflow-y: auto;
+}
+
+.week-report {
+	display: grid;
+	gap: var(--space-3);
+	width: min(720px, 100%);
+	padding: var(--space-5);
+}
+
+.week-report h2 {
+	font-size: 22px;
+}
+
+.report-table,
+.results-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+.report-table th,
+.report-table td,
+.results-table th,
+.results-table td {
+	padding: var(--space-1) var(--space-2);
+	border-bottom: 1px solid var(--color-border);
+	text-align: right;
+}
+
+.report-table th:first-child,
+.results-table th:first-child,
+.results-table td:nth-child(4) {
+	text-align: left;
+}
+
+.report-table thead th,
+.results-table thead th {
+	color: var(--color-ink-muted);
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.report-table tfoot th,
+.report-table tfoot td {
+	font-weight: 700;
+	border-bottom: none;
+}
+
+.report-measures {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: var(--space-2);
+}
+
+.report-measures div {
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius-small);
+	background: var(--color-surface-muted);
+}
+
+.report-measures dt {
+	color: var(--color-ink-muted);
+	font-size: 13px;
+}
+
+.report-measures dd {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-2);
+	font-weight: 700;
+}
+
+.report-change {
+	color: var(--color-ink-muted);
+	font-size: 13px;
+	font-weight: 400;
+}
+
+.report-recap ul {
+	margin: var(--space-1) 0 0;
+	padding-left: var(--space-5);
+}
+
+.report-recap h3 {
+	font-size: 15px;
+}
+
+.results {
+	display: grid;
+	gap: var(--space-5);
+	width: min(860px, 100%);
+	margin: 0 auto;
+	padding: var(--space-5);
+}
+
+.results-header {
+	display: grid;
+	gap: var(--space-1);
+}
+
+.results-kicker,
+.results-met {
+	color: var(--color-ink-muted);
+}
+
+.results h2 {
+	font-size: 32px;
+}
+
+.results h3 {
+	margin-bottom: var(--space-2);
+	font-size: 17px;
+}
+
+.status-met,
+.status-missed {
+	font-weight: 700;
+}
+
+.status-missed {
+	color: var(--color-warning);
+}
+
+.estimate-note {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	color: var(--color-ink-muted);
+	font-size: 14px;
+}
+
 @media (max-width: 1100px) {
 	.game-layout {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.map-column {
+		position: static;
+		max-height: none;
 	}
 
 	.map-frame {

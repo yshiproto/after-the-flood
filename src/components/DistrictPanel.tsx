@@ -62,10 +62,14 @@ export function DistrictPanel({ state, selected, panelId }: Props) {
 						{result.careCapacity} {result.careCapacity === 1 ? "case" : "cases"}
 					</dd>
 				</div>
+				<div>
+					<dt>Co-design bonus</dt>
+					<dd>{district.coDesignBonusPending ? "Ready" : district.coDesignDone ? "Used" : "Not started"}</dd>
+				</div>
 			</dl>
 			<section className="projection" aria-labelledby="projection-heading">
 				<h3 id="projection-heading">
-					Projected this week <span className="estimate-label">fictional estimates</span>
+					Projected for Week {state.week} <span className="estimate-label">fictional estimates</span>
 				</h3>
 				<dl className="projection-values">
 					<div>
