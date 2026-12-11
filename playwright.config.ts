@@ -12,7 +12,7 @@ export default defineConfig({
 	},
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], channel: "chrome" } }],
 	webServer: {
-		command: `npm run dev -- --port ${PORT} --strictPort`,
+		command: `npm run dev -- --port ${PORT} --strictPort --bypass-lock`,
 		url: `http://localhost:${PORT}`,
 		reuseExistingServer: false,
 	},
