@@ -520,8 +520,7 @@ button {
 }
 
 .report-table th:first-child,
-.results-table th:first-child,
-.results-table td:nth-child(4) {
+.results-table th:first-child {
 	text-align: left;
 }
 
@@ -605,9 +604,10 @@ button {
 	font-size: 17px;
 }
 
-.status-met,
-.status-missed {
+.results-table .status-met,
+.results-table .status-missed {
 	font-weight: 700;
+	text-align: left;
 }
 
 .status-missed {

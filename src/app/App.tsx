@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ActionPanel } from "../components/ActionPanel";
 import { DebugPanel } from "../components/DebugPanel";
-import { DistrictPanel } from "../components/DistrictPanel";
+import { DistrictPanel, hasClinic } from "../components/DistrictPanel";
 import { DistrictTabs } from "../components/DistrictTabs";
 import { EndWeekBar } from "../components/EndWeekBar";
 import { EventLog } from "../components/EventLog";
@@ -9,6 +9,7 @@ import { GameMap, type MapHandle } from "../components/GameMap";
 import { Results } from "../components/Results";
 import { TopBar } from "../components/TopBar";
 import { WeekReport } from "../components/WeekReport";
+import { mapDistricts } from "../game/config";
 import type { DistrictId } from "../game/types";
 import { useGame } from "./useGame";
 import "../styles/tokens.css";
@@ -32,7 +33,12 @@ export function App() {
 				) : (
 					<main className="game-layout">
 						<div className="map-column">
-							<GameMap ref={map} selected={selected} onSelect={setSelected} />
+							<GameMap
+								ref={map}
+								selected={selected}
+								clinics={mapDistricts(state.districts, hasClinic)}
+								onSelect={setSelected}
+							/>
 							<EventLog state={state} />
 						</div>
 						<aside className="side-panel" aria-label="Selected district">

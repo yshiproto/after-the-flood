@@ -12,13 +12,14 @@ export type MapHandle = Readonly<{
 
 type Props = Readonly<{
 	selected: DistrictId;
+	clinics: Readonly<Record<DistrictId, boolean>>;
 	onSelect: (district: DistrictId) => void;
 	ref?: Ref<MapHandle>;
 }>;
 
 type Size = Readonly<{ width: number; height: number; dpr: number }>;
 
-export function GameMap({ selected, onSelect, ref }: Props) {
+export function GameMap({ selected, clinics, onSelect, ref }: Props) {
 	const frameRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const firstDrawRef = useRef<number | null>(null);
@@ -56,7 +57,7 @@ export function GameMap({ selected, onSelect, ref }: Props) {
 		const ctx = canvasRef.current?.getContext("2d");
 		if (!ctx || !view) return null;
 		const start = performance.now();
-		drawMap(ctx, view, { selected, hovered });
+		drawMap(ctx, view, { selected, hovered, clinics });
 		return performance.now() - start;
 	};
 
