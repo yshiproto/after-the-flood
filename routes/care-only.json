@@ -1,0 +1,20 @@
+[
+	{"type":"act","kind":"treatmentPoint","district":"harbor"},
+	{"type":"act","kind":"orsSupplies","district":"market"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"}
+]
