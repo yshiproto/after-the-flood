@@ -4,8 +4,8 @@ import { PALETTE, SPRITES, polygon, type PropKind } from "./assets";
 import { DISTRICT_BANDS, GRID, TILES, districtOf, tileCenter, toScreen, type Point, type Tile } from "./isometric";
 
 export type MapView = Readonly<{ origin: Point; scale: number; dpr: number }>;
-export type MapScene = Readonly<{ selected: DistrictId; hovered: Tile | null }>;
-export type Prop = Readonly<{ tile: Tile; kind: PropKind }>;
+type MapScene = Readonly<{ selected: DistrictId; hovered: Tile | null }>;
+type Prop = Readonly<{ tile: Tile; kind: PropKind }>;
 
 const STREETS = [
 	".hhh=hh.h=h.=.h.",
@@ -22,7 +22,7 @@ const STREETS = [
 	"..h.=h.h.=h.=h..",
 ] as const;
 
-export const LANDMARKS: readonly Prop[] = [
+const LANDMARKS: readonly Prop[] = [
 	{ tile: { column: 2, row: 8 }, kind: "pump" },
 	{ tile: { column: 8, row: 8 }, kind: "pump" },
 	{ tile: { column: 13, row: 7 }, kind: "pump" },
@@ -35,11 +35,11 @@ export const LANDMARKS: readonly Prop[] = [
 
 const cell = ({ column, row }: Tile) => STREETS[row]?.[column];
 const depth = ({ column, row }: Tile) => column + row;
-const isLandmark = ({ column, row }: Tile) =>
-	LANDMARKS.some(({ tile }) => tile.column === column && tile.row === row);
 
-export const PROPS: readonly Prop[] = [
-	...TILES.filter((tile) => cell(tile) === "h" && !isLandmark(tile)).map((tile) => ({ tile, kind: "house" as const })),
+const PROPS: readonly Prop[] = [
+	...TILES.filter(
+		(tile) => cell(tile) === "h" && !LANDMARKS.some((landmark) => landmark.tile.column === tile.column && landmark.tile.row === tile.row),
+	).map((tile) => ({ tile, kind: "house" as const })),
 	...LANDMARKS,
 ].sort((a, b) => depth(a.tile) - depth(b.tile));
 
