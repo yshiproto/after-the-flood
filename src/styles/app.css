@@ -1,0 +1,243 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	background: var(--color-page);
+	color: var(--color-ink);
+	font: 15px/1.45 var(--font-ui);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+	margin: 0;
+}
+
+.app {
+	display: grid;
+	grid-template-rows: auto 1fr;
+	min-height: 100vh;
+}
+
+.app-header {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-3);
+	padding: var(--space-3) var(--space-5);
+	border-bottom: 1px solid var(--color-border);
+	background: var(--color-surface);
+}
+
+.app-header h1 {
+	font-size: 20px;
+	letter-spacing: 0.02em;
+}
+
+.app-header p {
+	color: var(--color-ink-muted);
+}
+
+.game-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 340px;
+	gap: var(--space-4);
+	padding: var(--space-4) var(--space-5);
+	min-height: 0;
+}
+
+.map-frame {
+	position: relative;
+	min-width: 0;
+	height: clamp(360px, calc(100vh - 110px), 640px);
+	border-radius: var(--radius-large);
+	background: radial-gradient(ellipse at 45% 40%, var(--color-map), #d5c3a5);
+	box-shadow: var(--shadow-card);
+	overflow: hidden;
+}
+
+.map-canvas {
+	display: block;
+}
+
+.map-canvas.is-over-tile {
+	cursor: pointer;
+}
+
+.map-tooltip {
+	position: absolute;
+	transform: translate(-50%, calc(-100% - 18px));
+	display: flex;
+	gap: var(--space-2);
+	padding: var(--space-1) var(--space-2);
+	border-radius: var(--radius-small);
+	background: var(--color-ink);
+	color: var(--color-surface);
+	font-size: 13px;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.side-panel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	min-width: 0;
+}
+
+.district-tabs {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: var(--space-1);
+	padding: var(--space-1);
+	border-radius: var(--radius-large);
+	background: var(--color-surface-muted);
+}
+
+.district-tab {
+	padding: var(--space-2) var(--space-3);
+	border: 1px solid transparent;
+	border-radius: var(--radius-small);
+	background: transparent;
+	color: var(--color-ink);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.district-tab:hover {
+	background: var(--color-surface);
+}
+
+.district-tab[aria-selected="true"] {
+	border-color: var(--color-ink);
+	background: var(--color-ink);
+	color: var(--color-surface);
+}
+
+.district-tab:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.district-panel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	padding: var(--space-4);
+	border-radius: var(--radius-large);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+}
+
+.district-panel-header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-2);
+}
+
+.district-panel h2 {
+	font-size: 22px;
+}
+
+.district-setting {
+	color: var(--color-ink-muted);
+	font-size: 13px;
+}
+
+.stat-list,
+.projection-values {
+	display: grid;
+	gap: var(--space-1);
+}
+
+.stat-list div,
+.projection-values div {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-3);
+}
+
+.stat-list dt,
+.projection-values dt {
+	color: var(--color-ink-muted);
+}
+
+.stat-list dd,
+.projection-values dd {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.projection {
+	display: grid;
+	gap: var(--space-2);
+	padding: var(--space-3);
+	border-radius: var(--radius-small);
+	background: var(--color-surface-muted);
+}
+
+.projection h3 {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+	font-size: 14px;
+}
+
+.estimate-label {
+	padding: 1px var(--space-2);
+	border-radius: 999px;
+	background: var(--color-estimate-surface);
+	color: var(--color-estimate);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.district-context {
+	color: var(--color-ink-muted);
+	font-size: 14px;
+}
+
+.debug-panel {
+	grid-column: 1 / -1;
+	padding: var(--space-3);
+	border: 1px dashed var(--color-border);
+	border-radius: var(--radius-large);
+	background: var(--color-surface);
+	font: 12px/1.4 var(--font-mono);
+	overflow-x: auto;
+}
+
+.debug-panel h2 {
+	margin-bottom: var(--space-2);
+	font-size: 13px;
+}
+
+.debug-panel table {
+	border-collapse: collapse;
+}
+
+.debug-panel th,
+.debug-panel td {
+	padding: 2px var(--space-3) 2px 0;
+	text-align: left;
+}
+
+@media (max-width: 1100px) {
+	.game-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.map-frame {
+		height: clamp(360px, 60vh, 560px);
+	}
+}

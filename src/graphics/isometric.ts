@@ -49,13 +49,3 @@ export const TILES: readonly Tile[] = Array.from({ length: GRID.columns * GRID.r
 	column: index % GRID.columns,
 	row: Math.floor(index / GRID.columns),
 })).sort((a, b) => a.row + a.column - (b.row + b.column));
-
-export function mapOrigin(width: number, height: number): Point {
-	const left = -GRID.rows * HALF_WIDTH;
-	const right = GRID.columns * HALF_WIDTH;
-	const mapHeight = (GRID.columns + GRID.rows) * HALF_HEIGHT;
-	return {
-		x: Math.round(width / 2 - (left + right) / 2),
-		y: Math.round((height - mapHeight) / 2),
-	};
-}
