@@ -4,8 +4,8 @@ import { DistrictPanel } from "../components/DistrictPanel";
 import { DistrictTabs } from "../components/DistrictTabs";
 import { GameMap, type MapHandle } from "../components/GameMap";
 import { CAMPAIGN } from "../game/config";
-import { createInitialState } from "../game/initialState";
 import type { DistrictId } from "../game/types";
+import { useGame } from "./useGame";
 import "../styles/tokens.css";
 import "../styles/app.css";
 
@@ -13,7 +13,7 @@ const DISTRICT_PANEL_ID = "district-panel";
 const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 
 export function App() {
-	const [state] = useState(createInitialState);
+	const { state } = useGame();
 	const [selected, setSelected] = useState<DistrictId>("harbor");
 	const map = useRef<MapHandle>(null);
 
