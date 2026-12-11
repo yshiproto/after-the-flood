@@ -28,7 +28,13 @@ export function DistrictPanel({ state, selected, panelId }: Props) {
 	const { label, context } = SETTING[selected];
 
 	return (
-		<section className="district-panel" role="tabpanel" id={panelId} aria-labelledby={tabId(selected)}>
+		<section
+			className="district-panel"
+			role="tabpanel"
+			id={panelId}
+			aria-labelledby={tabId(selected)}
+			tabIndex={0}
+		>
 			<header className="district-panel-header">
 				<h2>{district.name}</h2>
 				<p className="district-setting">{label}</p>

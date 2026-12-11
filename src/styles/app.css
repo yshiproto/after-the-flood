@@ -137,6 +137,11 @@ dd {
 	box-shadow: var(--shadow-card);
 }
 
+.district-panel:focus-visible {
+	outline: none;
+	box-shadow: var(--shadow-card), var(--focus-ring);
+}
+
 .district-panel-header {
 	display: flex;
 	align-items: baseline;
