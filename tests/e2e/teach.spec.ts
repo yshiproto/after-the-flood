@@ -10,6 +10,9 @@ import { startCampaign } from "./start";
 
 const DO_NOTHING = readRoute("do-nothing").reduce(step, createInitialState());
 
+// Under parallel load, Firefox played the eight weeks to Results and opened Sources in 10.0 to 23.6 s against the 30 s default.
+const RESULTS_TEST_TIMEOUT_MS = 60_000;
+
 const report = (page: Page) => page.getByRole("dialog", { name: /Week \d+ report/ });
 
 async function endWeekWithoutActions(page: Page) {
@@ -111,14 +114,16 @@ test("How the model works opens from the district panel, calls the constants inv
 	await expect(link).toBeFocused();
 });
 
-test("Sources opens the same screen from the title, Help, and Results", async ({ page }) => {
+test("Sources opens from the title and Escape returns focus to the title button", async ({ page }) => {
 	await page.goto("/");
 	const titleSources = page.getByRole("button", { name: "Sources" });
 	await titleSources.click();
 	await expectSourcesScreen(page);
 	await page.keyboard.press("Escape");
 	await expect(titleSources).toBeFocused();
+});
 
+test("Sources opens the same screen from Help and Escape returns focus to Sources and credits", async ({ page }) => {
 	await startCampaign(page);
 	await page.getByRole("button", { name: "Help" }).click();
 	const helpSources = page.getByRole("button", { name: "Sources and credits" });
@@ -126,8 +131,11 @@ test("Sources opens the same screen from the title, Help, and Results", async ({
 	await expectSourcesScreen(page);
 	await page.keyboard.press("Escape");
 	await expect(helpSources).toBeFocused();
-	await page.keyboard.press("Escape");
+});
 
+test("Sources opens the same screen from Results and Back returns focus to the Results button", async ({ page }) => {
+	test.setTimeout(RESULTS_TEST_TIMEOUT_MS);
+	await startCampaign(page);
 	for (let week = 1; week <= 8; week += 1) {
 		await endWeekWithoutActions(page);
 		await report(page).getByRole("button", { name: "Continue" }).click();
