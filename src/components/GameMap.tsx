@@ -38,21 +38,23 @@ export function GameMap({ selected, landmarks, onSelect, ref }: Props) {
 	useLayoutEffect(() => {
 		const frame = frameRef.current;
 		if (!frame) return;
-		const measure = () => {
-			const next = { width: frame.clientWidth, height: frame.clientHeight, dpr: window.devicePixelRatio || 1 };
-			// ResizeObserver runs after layout and before paint; a scheduled render would paint one frame of the old size first.
-			flushSync(() =>
-				setSize((prev) =>
-					prev?.width === next.width && prev.height === next.height && prev.dpr === next.dpr ? prev : next,
-				),
-			);
-		};
-		const observer = new ResizeObserver(measure);
+		// The observer runs after layout and before paint, so committing here paints the new size in the same frame.
+		// contentRect keeps fractional pixels; a canvas rounded up past its frame would grow the frame and fire again.
+		const observer = new ResizeObserver((entries) => {
+			for (const { contentRect } of entries) {
+				const next = { width: contentRect.width, height: contentRect.height, dpr: window.devicePixelRatio || 1 };
+				flushSync(() =>
+					setSize((prev) =>
+						prev?.width === next.width && prev.height === next.height && prev.dpr === next.dpr ? prev : next,
+					),
+				);
+			}
+		});
 		observer.observe(frame);
 		// A device-pixel-ratio change with no CSS size change, such as a move to another display, never reaches ResizeObserver.
 		let resolution = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
 		const onResolutionChange = () => {
-			measure();
+			setSize((prev) => prev && { ...prev, dpr: window.devicePixelRatio || 1 });
 			resolution.removeEventListener("change", onResolutionChange);
 			resolution = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
 			resolution.addEventListener("change", onResolutionChange);
