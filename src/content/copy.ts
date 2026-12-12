@@ -30,7 +30,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
 	},
 	{
 		title: "Spend your action points",
-		body: `Each week you have ${CAMPAIGN.actionPointsPerWeek} action points. Every action costs ${CAMPAIGN.actionPointCost} action point plus credits, and some also use supply kits. After each week you receive ${CAMPAIGN.weeklyCreditGrant} credits and ${CAMPAIGN.weeklyKitGrant} kits.`,
+		body: `Each week you have ${CAMPAIGN.actionPointsPerWeek} action points. Every action costs ${CAMPAIGN.actionPointCost} action point plus credits, and some also use supply kits. After each of Weeks 1 to ${CAMPAIGN.weeks - 1} you receive ${CAMPAIGN.weeklyCreditGrant} credits and ${CAMPAIGN.weeklyKitGrant} kits, and you can hold at most ${CAMPAIGN.maxKits} kits.`,
 	},
 	{
 		title: "Temporary or permanent",
@@ -46,11 +46,11 @@ const exposures = DISTRICT_IDS.map((id) => `${DISTRICT_START[id].exposureMultipl
 
 export const MODEL_EXPLAINER: readonly string[] = [
 	`Each week, a district's new cases start from its population times a weekly rate of ${percent(CASE_MODEL.weeklyRate)}.`,
-	`Safe water lowers that number by up to ${percent(CASE_MODEL.waterPreventionWeight)}, in proportion to the district's effective water coverage this week. Sanitation lowers it by up to ${percent(CASE_MODEL.sanitationPreventionWeight)} in the same way.`,
-	`An exposure multiplier stands for how exposed a district's location and infrastructure are to floodwater: ${exposures}. It says nothing about the people who live there.`,
+	`A district's effective water this week is its permanent water plus any temporary water from this week's delivery, capped at 100%. Safe water lowers new cases by up to ${percent(CASE_MODEL.waterPreventionWeight)}, in proportion to effective water. Sanitation lowers them by up to ${percent(CASE_MODEL.sanitationPreventionWeight)} in the same way.`,
+	`New cases are then multiplied by the district's exposure multiplier, which stands for how exposed its location and infrastructure are to floodwater: ${exposures}. A multiplier above 1 raises new cases and one below 1 lowers them. It says nothing about the people who live there.`,
 	"The result is rounded to a whole number of new cases.",
 	`Treated cases are new cases up to the district's weekly care capacity: its existing clinics, a new treatment point adding ${ACTION_EFFECTS.treatmentPointCapacity}, and this week's rehydration supplies adding ${ACTION_EFFECTS.orsCapacity}. The rest are untreated. Care capacity never changes how many people fall ill.`,
-	"Town safe water is the population-weighted average of permanent water. The water gap is the highest district's permanent water minus the lowest, in percentage points.",
+	"Town safe water is the population-weighted average of permanent water, rounded to a whole percent. The water gap is the highest district's permanent water minus the lowest, in percentage points.",
 	"Every constant here is invented for gameplay. None is a validated incidence or transmission figure, and the model has no person-to-person spread.",
 ];
 
@@ -60,7 +60,7 @@ export const TIER_EXPLANATIONS: Readonly<Record<Tier, string>> = {
 	partialStabilization:
 		"Health and access to services improved, but some targets are still open. Compare the districts below to see where safe water, care, or work with residents still needs investment.",
 	unfinishedRecovery:
-		"The town still needs durable investment. The table below shows where water, sanitation, and care stayed limited after the flood. These gaps come from damaged systems and scarce public resources, and steady repairs planned with residents can close them.",
+		"The town still needs durable investment. The table below shows where water, sanitation, and care stayed limited after the flood. These gaps began with uneven public investment before the flood, and steady repairs planned with residents can close them.",
 };
 
 export const REFLECTION_QUESTIONS: readonly string[] = [
