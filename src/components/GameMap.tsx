@@ -1,23 +1,27 @@
-import { useImperativeHandle, useLayoutEffect, useRef, useState, type MouseEvent, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { DISTRICT_IDS, DISTRICT_START } from "../game/config";
-import type { DistrictId } from "../game/types";
+import type { District, DistrictId } from "../game/types";
 import type { PumpState } from "../graphics/assets";
 import { clampCamera, fitCamera, panBy, zoomAround, type Camera } from "../graphics/camera";
-import { drawMapOverlay, drawStaticMap, type Landmarks, type MapView } from "../graphics/drawMap";
+import { drawDynamicMap, drawMapOverlay, drawStaticMap, type Landmarks, type MapView } from "../graphics/drawMap";
 import { TOWN_GEOGRAPHY } from "../graphics/geography";
 import { GRID, districtOf, screenToTile, tileToScreen, type Point, type Tile } from "../graphics/isometric";
+import { residentsOf } from "../graphics/residents";
+
 export type MapHandle = Readonly<{
 	redraw: (draws: number) => number;
 	firstDrawMs: () => number | null;
 	staticRebuilds: () => number;
 	camera: () => Camera | null;
+	queues: () => Readonly<Record<DistrictId, number>>;
 	tileCenterInViewport: (column: number, row: number) => Point | null;
 }>;
 
 type Props = Readonly<{
 	selected: DistrictId;
 	landmarks: Readonly<Record<DistrictId, Landmarks>>;
+	districts: Readonly<Record<DistrictId, District>>;
 	onSelect: (district: DistrictId) => void;
 	ref?: Ref<MapHandle>;
 }>;
@@ -32,7 +36,7 @@ const PUMP_TEXT: Readonly<Record<PumpState, string>> = {
 	repaired: "repaired pump",
 };
 
-export function GameMap({ selected, landmarks, onSelect, ref }: Props) {
+export function GameMap({ selected, landmarks, districts, onSelect, ref }: Props) {
 	const frameRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const cache = useRef<Cache | null>(null);
@@ -42,6 +46,8 @@ export function GameMap({ selected, landmarks, onSelect, ref }: Props) {
 	const [size, setSize] = useState<Size | null>(null);
 	const [camera, setCamera] = useState<Camera | null>(null);
 	const [hovered, setHovered] = useState<Tile | null>(null);
+	const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+	const residents = useMemo(() => DISTRICT_IDS.flatMap((id) => residentsOf(districts[id])), [districts]);
 	const view: MapView | null = size && camera && {
 		origin: { x: camera.offsetX / camera.zoom, y: camera.offsetY / camera.zoom },
 		scale: camera.zoom,
@@ -77,7 +83,14 @@ export function GameMap({ selected, landmarks, onSelect, ref }: Props) {
 		};
 	}, []);
 
-	const draw = () => {
+	useEffect(() => {
+		const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const update = () => setReducedMotion(media.matches);
+		media.addEventListener("change", update);
+		return () => media.removeEventListener("change", update);
+	}, []);
+
+	const draw = (elapsed = 0) => {
 		const ctx = canvasRef.current?.getContext("2d");
 		if (!ctx || !view || !camera || !size) return null;
 		const start = performance.now();
@@ -98,6 +111,7 @@ export function GameMap({ selected, landmarks, onSelect, ref }: Props) {
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 		ctx.drawImage(staticLayer.canvas, 0, 0);
+		drawDynamicMap(ctx, view, TOWN_GEOGRAPHY, districts, residents, elapsed);
 		drawMapOverlay(ctx, view, { selected, hovered }, TOWN_GEOGRAPHY);
 		return performance.now() - start;
 	};
@@ -105,6 +119,17 @@ export function GameMap({ selected, landmarks, onSelect, ref }: Props) {
 	useLayoutEffect(() => {
 		if (draw() !== null) firstDrawRef.current ??= performance.now();
 	});
+	useEffect(() => {
+		if (reducedMotion) return;
+		let frame = 0;
+		const animate = (time: number) => {
+			draw(time);
+			frame = requestAnimationFrame(animate);
+		};
+		frame = requestAnimationFrame(animate);
+		return () => cancelAnimationFrame(frame);
+	});
+
 
 	useImperativeHandle(ref, () => ({
 		redraw: (draws) => {
@@ -117,6 +142,7 @@ export function GameMap({ selected, landmarks, onSelect, ref }: Props) {
 		firstDrawMs: () => firstDrawRef.current,
 		staticRebuilds: () => cache.current?.rebuilds ?? 0,
 		camera: () => camera && { ...camera },
+		queues: () => Object.fromEntries(DISTRICT_IDS.map((id) => [id, residents.filter((r) => r.district === id && r.pose !== "walking").length])) as Record<DistrictId, number>,
 		tileCenterInViewport: (column, row) => {
 			const bounds = canvasRef.current?.getBoundingClientRect();
 			if (!bounds || !camera) return null;

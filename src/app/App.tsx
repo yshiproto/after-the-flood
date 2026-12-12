@@ -125,6 +125,7 @@ export function App() {
 								ref={map}
 								selected={selected}
 								landmarks={mapDistricts(state.districts, landmarksOf)}
+								districts={state.districts}
 								onSelect={setSelected}
 							/>
 							<EventLog state={state} />

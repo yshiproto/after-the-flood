@@ -178,6 +178,14 @@ function damagedPump(ctx: CanvasRenderingContext2D, at: Point) {
 	ctx.moveTo(at.x - 4, at.y + 3);
 	ctx.lineTo(at.x - 12, at.y);
 	ctx.stroke();
+	ctx.strokeStyle = "#edc25e";
+	ctx.lineWidth = 2;
+	ctx.beginPath();
+	ctx.moveTo(at.x - 16, at.y - 9);
+	ctx.lineTo(at.x + 14, at.y - 2);
+	ctx.moveTo(at.x - 14, at.y - 2);
+	ctx.lineTo(at.x + 15, at.y - 9);
+	ctx.stroke();
 }
 
 function workingPump(ctx: CanvasRenderingContext2D, at: Point) {
@@ -213,7 +221,7 @@ const BUILDING_COLORS = {
 	warehouse: { left: "#9d9f92", right: "#c4c7b8", roof: "#686d68" },
 } as const;
 
-export function drawBuilding(ctx: CanvasRenderingContext2D, at: Point, site: BuildingSite, zoom: number) {
+export function drawBuilding(ctx: CanvasRenderingContext2D, at: Point, site: BuildingSite, zoom: number, floodDamage: boolean) {
 	const halfWidth = site.use === "shop" ? 17 : site.use === "warehouse" ? 16 : 13;
 	const height = site.storeys * 8 + 6;
 	const roof = box(ctx, at, halfWidth, height, BUILDING_COLORS[site.use]);
@@ -225,6 +233,14 @@ export function drawBuilding(ctx: CanvasRenderingContext2D, at: Point, site: Bui
 	}
 	ctx.fillStyle = "#564335";
 	ctx.fillRect(at.x + 2, at.y - 8, 5, 8);
+	if (floodDamage) {
+		ctx.strokeStyle = "#806f5e";
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		ctx.moveTo(at.x - halfWidth + 1, at.y - 4);
+		ctx.lineTo(at.x + halfWidth - 1, at.y - 4);
+		ctx.stroke();
+	}
 	if (site.use === "house") {
 		const apex = { x: at.x, y: roof.front.y - 7 };
 		polygon(ctx, [roof.left, roof.front, apex], "#a45443", INK);

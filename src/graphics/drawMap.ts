@@ -3,6 +3,7 @@ import type { District, DistrictId } from "../game/types";
 import { PALETTE, PUMPS, SPRITES, drawBuilding, drawProp, polygon, type PumpState } from "./assets";
 import type { Geography, ParcelKind } from "./geography";
 import { DISTRICT_BANDS, GRID, TILES, districtOf, toScreen, type Point, type Tile } from "./isometric";
+import type { Resident } from "./residents";
 
 export type MapView = Readonly<{ origin: Point; scale: number; dpr: number }>;
 export type Landmarks = Readonly<{ pump: PumpState; clinic: boolean }>;
@@ -108,8 +109,9 @@ function drawLandmarks(ctx: CanvasRenderingContext2D, origin: Point, geography: 
 	}
 }
 
-function drawProps(ctx: CanvasRenderingContext2D, origin: Point, geography: Geography) {
+function drawProps(ctx: CanvasRenderingContext2D, origin: Point, geography: Geography, landmarks: MapScene["landmarks"]) {
 	for (const { tile, kind } of geography.props) {
+		if (kind === "sandbags" && landmarks.harbor.pump !== "damaged") continue;
 		const top = toScreen(tile.column + 0.5, tile.row + 0.5, origin);
 		drawProp(ctx, { x: top.x, y: top.y - heightAt(geography, tile) }, kind);
 	}
@@ -167,10 +169,64 @@ export function drawStaticMap(ctx: CanvasRenderingContext2D, { origin, scale, dp
 	for (const site of geography.buildings) {
 		const { tile } = site;
 		const ground = toScreen(tile.column + 0.5, tile.row + 0.5, origin);
-		drawBuilding(ctx, { x: ground.x, y: ground.y - heightAt(geography, tile) }, site, scale);
+		drawBuilding(ctx, { x: ground.x, y: ground.y - heightAt(geography, tile) }, site, scale, tile.column < 6 && tile.row >= 7 && landmarks.harbor.pump === "damaged");
 	}
-	drawProps(ctx, origin, geography);
+	drawProps(ctx, origin, geography, landmarks);
 	drawLandmarks(ctx, origin, geography, landmarks);
+}
+
+const SKIN = ["#5a3928", "#86563a", "#ad7652", "#cf9b70", "#e3b88b"] as const;
+const SHIRTS = ["#406a78", "#7b674a", "#9b5448", "#5c7158", "#807193"] as const;
+
+export function drawDynamicMap(
+	ctx: CanvasRenderingContext2D,
+	{ origin, scale, dpr }: MapView,
+	geography: Geography,
+	districts: Readonly<Record<DistrictId, District>>,
+	residents: readonly Resident[],
+	elapsed: number,
+) {
+	ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+	const wet = Math.round(geography.floodplain.length * Math.max(0, 100 - districts.harbor.permanentWater) / 80);
+	for (let index = 0; index < wet; index++) {
+		const tile = geography.floodplain[index];
+		if (!tile) continue;
+		const point = toScreen(tile.column + 0.5, tile.row + 0.5, origin);
+		const y = point.y - heightAt(geography, tile) + 4;
+		ctx.fillStyle = "rgba(58, 124, 155, 0.48)";
+		ctx.beginPath();
+		ctx.ellipse(point.x, y, 11, 3, 0, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	for (const resident of residents) {
+		const walk = resident.pose === "walking" ? Math.sin(elapsed * 0.0015 + resident.phase * Math.PI * 2) : 0;
+		const tile = { column: Math.floor(resident.at.x), row: Math.floor(resident.at.y) };
+		const at = toScreen(resident.at.x + walk * 0.17, resident.at.y, origin);
+		const x = at.x;
+		const y = at.y - heightAt(geography, tile);
+		ctx.fillStyle = "rgba(42, 38, 34, 0.28)";
+		ctx.beginPath();
+		ctx.ellipse(x, y + 1, 4, 1.5, 0, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.fillStyle = SHIRTS[resident.shirt % SHIRTS.length]!;
+		ctx.fillRect(x - 2, y - 10, 4, 6);
+		ctx.fillStyle = SKIN[resident.id % SKIN.length]!;
+		ctx.beginPath();
+		ctx.arc(x, y - 12, 2.3, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.strokeStyle = "#3c3733";
+		ctx.lineWidth = 1.2;
+		ctx.beginPath();
+		ctx.moveTo(x - 1, y - 4);
+		ctx.lineTo(x - 1 + walk * 2, y);
+		ctx.moveTo(x + 1, y - 4);
+		ctx.lineTo(x + 1 - walk * 2, y);
+		ctx.stroke();
+		if (resident.pose === "carrying") {
+			ctx.fillStyle = "#9caba7";
+			ctx.fillRect(x + 3, y - 7, 3, 4);
+		}
+	}
 }
 
 export function drawMapOverlay(ctx: CanvasRenderingContext2D, { origin, scale, dpr }: MapView, scene: Pick<MapScene, "selected" | "hovered">, geography: Geography) {

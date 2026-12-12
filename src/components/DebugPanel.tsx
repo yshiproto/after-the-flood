@@ -16,6 +16,7 @@ export type AtfDebug = Readonly<{
 	tileCenter: (column: number, row: number) => Point | null;
 	camera: Camera | null;
 	staticRebuilds: () => number;
+	queues: Readonly<Record<DistrictId, number>>;
 }>;
 
 declare global {
@@ -59,6 +60,9 @@ export function DebugPanel({ state, selected, map }: Props) {
 				return map.current?.camera() ?? null;
 			},
 			staticRebuilds: () => map.current?.staticRebuilds() ?? 0,
+			get queues() {
+				return map.current?.queues() ?? { harbor: 0, market: 0, ridge: 0 };
+			},
 		});
 		return () => {
 			delete window.__atf;
