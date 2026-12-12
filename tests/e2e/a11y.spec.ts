@@ -74,6 +74,21 @@ test.describe("at 1280 by 720", () => {
 		}
 		await expect(page.getByRole("heading", { level: 2, name: "Equitable Recovery" })).toBeVisible();
 	});
+
+	test("Apply precedes the explainer in both tab and visual order", async ({ page, browserName }) => {
+		await startCampaign(page);
+		const card = page.locator(".action-card").first();
+		const apply = card.getByRole("button", { name: /Apply to Harbor/ });
+		const explainer = card.getByRole("button", { name: "How the model works" });
+		await apply.focus();
+		await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+		await expect(explainer).toBeFocused();
+		const applyBox = await apply.boundingBox();
+		const explainerBox = await explainer.boundingBox();
+		expect(applyBox).not.toBeNull();
+		expect(explainerBox).not.toBeNull();
+		expect(applyBox!.y + applyBox!.height).toBeLessThanOrEqual(explainerBox!.y);
+	});
 });
 
 test.describe("at 1024 by 768", () => {
@@ -169,6 +184,18 @@ test("a keyboard-only week reaches Week 2, and every focused control shows a rin
 	await expect(page.locator("[data-stat='week'] dd")).toHaveText("2 of 8");
 });
 
+test("WebKit focuses Skip when Play opens the tutorial", async ({ page, browserName }) => {
+	test.skip(browserName !== "webkit", "WebKit-specific dialog focus");
+	await page.goto("/");
+	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeFocused();
+	await page.keyboard.press("Enter");
+	const tutorial = page.getByRole("dialog", { name: "Choose a district" });
+	await expect(tutorial).toBeVisible();
+	await expect(tutorial.getByRole("button", { name: "Skip" })).toBeFocused();
+	await page.keyboard.press("Alt+Tab");
+	await expect(tutorial.getByRole("button", { name: "Next" })).toBeFocused();
+});
+
 test.describe("with reduced motion", () => {
 	test.use({ reducedMotion: "reduce" });
 
@@ -206,15 +233,25 @@ test("repairing Harbor water and building its treatment point change the map and
 	const map = page.getByRole("img", { name: /^Town map/ });
 	await expect(map).toHaveAccessibleName(/Harbor: flood-damaged pump, no clinic\./);
 	const before = await map.screenshot();
+	const size = () =>
+		map.evaluate((canvas: HTMLCanvasElement) => ({
+			width: canvas.getBoundingClientRect().width,
+			height: canvas.getBoundingClientRect().height,
+			pixelsWide: canvas.width,
+			pixelsHigh: canvas.height,
+		}));
+	const initialSize = await size();
 
 	await play(page, { type: "act", kind: "repairWater", district: "harbor" });
 	await expect(map).toHaveAccessibleName(/Harbor: repaired pump, no clinic\./);
 	const repaired = await map.screenshot();
 	expect(repaired.equals(before)).toBe(false);
+	expect(await size()).toEqual(initialSize);
 
 	await play(page, { type: "act", kind: "treatmentPoint", district: "harbor" });
 	await expect(map).toHaveAccessibleName(/Harbor: repaired pump, clinic\./);
 	expect((await map.screenshot()).equals(repaired)).toBe(false);
+	await expect.poll(size).toEqual(initialSize);
 	const panel = page.getByRole("tabpanel", { name: "Harbor" });
 	await expect(panel).toContainText("Its repaired pump and pipes now carry safe water.");
 	await expect(panel).toContainText("A new treatment point now offers rehydration and referral here.");

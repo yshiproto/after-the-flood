@@ -701,9 +701,9 @@ button {
 	}
 
 	.event-log {
-		flex: 0 1 auto;
-		min-height: 64px;
-		max-height: 160px;
+		flex: none;
+		min-height: 0;
+		height: 96px;
 	}
 
 	.side-panel {
@@ -762,7 +762,6 @@ button {
 	}
 }
 
-/* At desktop heights under 880px the six cards only fit without their explanations, which stay in the accessibility tree. */
 @media (min-width: 1200px) and (min-height: 700px) and (max-height: 879px) {
 	.action-explanation {
 		position: absolute;

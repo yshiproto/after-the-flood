@@ -97,13 +97,6 @@ export function ActionCard({ kind, state, district, onApply }: Props) {
 				{DURABILITY_LABELS[spec.durability]}
 			</p>
 			<p className="action-explanation">{ACTION_EXPLANATIONS[kind]}</p>
-			{check.allowed ? (
-				<Preview kind={kind} state={state} district={district} />
-			) : (
-				<p className="action-reason" id={reasonId}>
-					{check.reason}
-				</p>
-			)}
 			<button
 				type="button"
 				className="action-apply"
@@ -116,6 +109,13 @@ export function ActionCard({ kind, state, district, onApply }: Props) {
 			>
 				Apply to {name}
 			</button>
+			{check.allowed ? (
+				<Preview kind={kind} state={state} district={district} />
+			) : (
+				<p className="action-reason" id={reasonId}>
+					{check.reason}
+				</p>
+			)}
 		</li>
 	);
 }
