@@ -1,31 +1,43 @@
 import { projectWeek } from "../game/simulation";
-import type { DistrictId, GameState } from "../game/types";
+import type { District, DistrictId, GameState } from "../game/types";
 import { tabId } from "./DistrictTabs";
 
 type Props = Readonly<{ state: GameState; selected: DistrictId; panelId: string }>;
 
-const SETTING: Readonly<Record<DistrictId, { label: string; context: string }>> = {
+export const hasClinic = (district: District) => district.baseCareCapacity > 0 || district.treatmentPointBuilt;
+
+const SETTING: Readonly<Record<DistrictId, { label: string; place: string; clinic: string | null }>> = {
 	harbor: {
 		label: "Low-lying shore",
-		context:
-			"Harbor sits lowest by the water, so the flood reached its older pipes and pump first, and no clinic stands within its streets.",
+		place: "Harbor sits lowest by the water, so the flood reached its older pipes and pump first.",
+		clinic: null,
 	},
 	market: {
 		label: "Town center",
-		context:
-			"Market's central water main partly held through the flood, and one small clinic serves the busy streets around it.",
+		place: "Market's central water main partly held through the flood.",
+		clinic: "One small clinic serves the busy streets around it.",
 	},
 	ridge: {
 		label: "Higher ground",
-		context:
-			"Ridge stands above the floodline, so its newer water lines stayed mostly intact and its clinic stayed open.",
+		place: "Ridge stands above the floodline, so its newer water lines stayed mostly intact.",
+		clinic: "Its clinic stayed open.",
 	},
 };
+
+const NO_CLINIC = "No clinic stands within its streets yet.";
+const TREATMENT_POINT = "A new treatment point now offers rehydration and referral here.";
+
+function contextOf(district: District): string {
+	const { place, clinic } = SETTING[district.id];
+	return [place, clinic, hasClinic(district) ? null : NO_CLINIC, district.treatmentPointBuilt ? TREATMENT_POINT : null]
+		.filter((sentence) => sentence !== null)
+		.join(" ");
+}
 
 export function DistrictPanel({ state, selected, panelId }: Props) {
 	const district = state.districts[selected];
 	const result = projectWeek(state).districtResults[selected];
-	const { label, context } = SETTING[selected];
+	const { label } = SETTING[selected];
 
 	return (
 		<section
@@ -62,10 +74,14 @@ export function DistrictPanel({ state, selected, panelId }: Props) {
 						{result.careCapacity} {result.careCapacity === 1 ? "case" : "cases"}
 					</dd>
 				</div>
+				<div>
+					<dt>Co-design bonus</dt>
+					<dd>{district.coDesignBonusPending ? "Ready" : district.coDesignDone ? "Used" : "Not started"}</dd>
+				</div>
 			</dl>
 			<section className="projection" aria-labelledby="projection-heading">
 				<h3 id="projection-heading">
-					Projected this week <span className="estimate-label">fictional estimates</span>
+					Projected for Week {state.week} <span className="estimate-label">fictional estimates</span>
 				</h3>
 				<dl className="projection-values">
 					<div>
@@ -78,7 +94,7 @@ export function DistrictPanel({ state, selected, panelId }: Props) {
 					</div>
 				</dl>
 			</section>
-			<p className="district-context">{context}</p>
+			<p className="district-context">{contextOf(district)}</p>
 		</section>
 	);
 }

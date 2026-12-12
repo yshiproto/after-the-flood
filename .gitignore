@@ -6,6 +6,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+# Playwright output
+test-results/
+playwright-report/
+
 # Review media and verifier receipts are large and regenerable. See decision-log/README.md.
 decision-log/media/
 decision-log/receipts/

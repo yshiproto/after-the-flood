@@ -4,8 +4,8 @@ import { PALETTE, SPRITES, polygon, type PropKind } from "./assets";
 import { DISTRICT_BANDS, GRID, TILES, districtOf, tileCenter, toScreen, type Point, type Tile } from "./isometric";
 
 export type MapView = Readonly<{ origin: Point; scale: number; dpr: number }>;
-type MapScene = Readonly<{ selected: DistrictId; hovered: Tile | null }>;
-type Prop = Readonly<{ tile: Tile; kind: PropKind }>;
+type MapScene = Readonly<{ selected: DistrictId; hovered: Tile | null; clinics: Readonly<Record<DistrictId, boolean>> }>;
+type Prop = Readonly<{ tile: Tile; kind: PropKind; clinicOf?: DistrictId }>;
 
 const STREETS = [
 	".hhh=hh.h=h.=.h.",
@@ -26,12 +26,16 @@ const LANDMARKS: readonly Prop[] = [
 	{ tile: { column: 2, row: 8 }, kind: "pump" },
 	{ tile: { column: 8, row: 8 }, kind: "pump" },
 	{ tile: { column: 13, row: 7 }, kind: "pump" },
-	{ tile: { column: 8, row: 4 }, kind: "clinic" },
-	{ tile: { column: 13, row: 4 }, kind: "clinic" },
 	{ tile: { column: 3, row: 10 }, kind: "sanitation" },
 	{ tile: { column: 7, row: 10 }, kind: "sanitation" },
 	{ tile: { column: 14, row: 10 }, kind: "sanitation" },
 ];
+
+const CLINIC_SITES: Readonly<Record<DistrictId, Tile>> = {
+	harbor: { column: 2, row: 4 },
+	market: { column: 8, row: 4 },
+	ridge: { column: 13, row: 4 },
+};
 
 const cell = ({ column, row }: Tile) => STREETS[row]?.[column];
 const depth = ({ column, row }: Tile) => column + row;
@@ -39,7 +43,11 @@ const depth = ({ column, row }: Tile) => column + row;
 const PROPS: readonly Prop[] = [
 	...TILES.filter(
 		(tile) => cell(tile) === "h" && !LANDMARKS.some((landmark) => landmark.tile.column === tile.column && landmark.tile.row === tile.row),
-	).map((tile) => ({ tile, kind: "house" as const })),
+	).map((tile) => ({
+		tile,
+		kind: "house" as const,
+		clinicOf: DISTRICT_IDS.find((id) => CLINIC_SITES[id].column === tile.column && CLINIC_SITES[id].row === tile.row),
+	})),
 	...LANDMARKS,
 ].sort((a, b) => depth(a.tile) - depth(b.tile));
 
@@ -217,7 +225,9 @@ export function drawMap(ctx: CanvasRenderingContext2D, { origin, scale, dpr }: M
 	drawGround(ctx, origin);
 	drawRoads(ctx, origin);
 	drawShoreline(ctx, origin);
-	for (const { tile, kind } of PROPS) SPRITES[kind](ctx, tileCenter(tile, origin));
+	for (const { tile, kind, clinicOf } of PROPS) {
+		SPRITES[clinicOf && scene.clinics[clinicOf] ? "clinic" : kind](ctx, tileCenter(tile, origin));
+	}
 	drawLabels(ctx, origin, scene.selected);
 	drawSelection(ctx, origin, scene.selected);
 	if (scene.hovered) drawHover(ctx, origin, scene.hovered);

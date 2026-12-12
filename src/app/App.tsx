@@ -1,11 +1,18 @@
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { ActionPanel } from "../components/ActionPanel";
 import { DebugPanel } from "../components/DebugPanel";
-import { DistrictPanel } from "../components/DistrictPanel";
+import { DistrictPanel, hasClinic } from "../components/DistrictPanel";
 import { DistrictTabs } from "../components/DistrictTabs";
+import { EndWeekBar } from "../components/EndWeekBar";
+import { EventLog } from "../components/EventLog";
 import { GameMap, type MapHandle } from "../components/GameMap";
-import { CAMPAIGN } from "../game/config";
-import { createInitialState } from "../game/initialState";
+import { Results } from "../components/Results";
+import { TopBar } from "../components/TopBar";
+import { WeekReport } from "../components/WeekReport";
+import { mapDistricts } from "../game/config";
 import type { DistrictId } from "../game/types";
+import { useGame } from "./useGame";
 import "../styles/tokens.css";
 import "../styles/app.css";
 
@@ -13,26 +20,63 @@ const DISTRICT_PANEL_ID = "district-panel";
 const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 
 export function App() {
-	const [state] = useState(createInitialState);
+	const { state, dispatch } = useGame();
 	const [selected, setSelected] = useState<DistrictId>("harbor");
 	const map = useRef<MapHandle>(null);
+	const endWeekButton = useRef<HTMLButtonElement>(null);
+	const report = state.phase === "report" ? state.history.at(-1) : undefined;
+
+	const returnToPlanning = (command: "continue" | "reset") => {
+		flushSync(() => dispatch({ type: command }));
+		endWeekButton.current?.focus({ preventScroll: true });
+	};
 
 	return (
-		<div className="app">
-			<header className="app-header">
-				<h1>After the Flood</h1>
-				<p>
-					Week {state.week} of {CAMPAIGN.weeks}. Select a district on the map or with the tabs.
-				</p>
-			</header>
-			<main className="game-layout">
-				<GameMap ref={map} selected={selected} onSelect={setSelected} />
-				<aside className="side-panel" aria-label="Selected district">
-					<DistrictTabs selected={selected} onSelect={setSelected} panelId={DISTRICT_PANEL_ID} />
-					<DistrictPanel state={state} selected={selected} panelId={DISTRICT_PANEL_ID} />
-				</aside>
+		<>
+			<div className="app" inert={report !== undefined}>
+				<TopBar state={state} />
+				{state.phase === "results" ? (
+					<Results
+						state={state}
+						onReplay={() => {
+							returnToPlanning("reset");
+							window.scrollTo(0, 0);
+						}}
+					/>
+				) : (
+					<main className="game-layout">
+						<div className="map-column">
+							<GameMap
+								ref={map}
+								selected={selected}
+								clinics={mapDistricts(state.districts, hasClinic)}
+								onSelect={setSelected}
+							/>
+							<EventLog state={state} />
+						</div>
+						<aside className="side-panel" aria-label="Selected district">
+							<DistrictTabs selected={selected} onSelect={setSelected} panelId={DISTRICT_PANEL_ID} />
+							<DistrictPanel state={state} selected={selected} panelId={DISTRICT_PANEL_ID} />
+							<ActionPanel
+								state={state}
+								selected={selected}
+								onApply={(kind, district) => dispatch({ type: "act", kind, district })}
+							/>
+						</aside>
+					</main>
+				)}
 				{DEBUG && <DebugPanel state={state} selected={selected} map={map} />}
-			</main>
-		</div>
+				{state.phase === "planning" && (
+					<EndWeekBar ref={endWeekButton} state={state} onEndWeek={() => dispatch({ type: "endWeek" })} />
+				)}
+			</div>
+			{report && (
+				<WeekReport
+					report={report}
+					previous={state.history.at(-2)}
+					onContinue={() => returnToPlanning("continue")}
+				/>
+			)}
+		</>
 	);
 }
