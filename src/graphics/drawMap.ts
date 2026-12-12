@@ -1,6 +1,6 @@
 import { DISTRICT_IDS, DISTRICT_START } from "../game/config";
 import type { District, DistrictId } from "../game/types";
-import { PALETTE, PUMPS, SPRITES, polygon, type PumpState } from "./assets";
+import { PALETTE, PUMPS, SPRITES, drawBuilding, drawProp, polygon, type PumpState } from "./assets";
 import type { Geography, ParcelKind } from "./geography";
 import { DISTRICT_BANDS, GRID, TILES, districtOf, toScreen, type Point, type Tile } from "./isometric";
 
@@ -111,21 +111,7 @@ function drawLandmarks(ctx: CanvasRenderingContext2D, origin: Point, geography: 
 function drawProps(ctx: CanvasRenderingContext2D, origin: Point, geography: Geography) {
 	for (const { tile, kind } of geography.props) {
 		const top = toScreen(tile.column + 0.5, tile.row + 0.5, origin);
-		const x = top.x;
-		const y = top.y - heightAt(geography, tile);
-		ctx.fillStyle = kind === "boat" ? "#e1e8dd" : kind === "sandbags" ? "#bd9f70" : "#614c3d";
-		if (kind === "pole") ctx.fillRect(x - 1, y - 18, 2, 18);
-		else if (kind === "bench") ctx.fillRect(x - 8, y - 3, 16, 3);
-		else if (kind === "bin") ctx.fillRect(x - 3, y - 8, 6, 8);
-		else if (kind === "fence") {
-			ctx.fillRect(x - 10, y - 5, 20, 2);
-			ctx.fillRect(x - 8, y - 7, 2, 7);
-			ctx.fillRect(x + 6, y - 7, 2, 7);
-		} else {
-			polygon(ctx, [
-				{ x: x - 9, y }, { x, y: y + 4 }, { x: x + 9, y }, { x, y: y - 4 },
-			], ctx.fillStyle);
-		}
+		drawProp(ctx, { x: top.x, y: top.y - heightAt(geography, tile) }, kind);
 	}
 }
 
@@ -150,13 +136,26 @@ function drawLabels(ctx: CanvasRenderingContext2D, origin: Point, selected: Dist
 function drawSelection(ctx: CanvasRenderingContext2D, origin: Point, selected: DistrictId, geography: Geography) {
 	const { first, last } = DISTRICT_BANDS[selected];
 	for (const tile of TILES) {
-		if (tile.column < first || tile.column > last) continue;
-		const corners = tileCorners(tile, origin, heightAt(geography, tile));
-		polygon(ctx, corners, PALETTE.selectedTint);
-		ctx.strokeStyle = PALETTE.outlineShadow;
-		ctx.lineWidth = 3;
-		ctx.stroke();
+		if (tile.column >= first && tile.column <= last) {
+			polygon(ctx, tileCorners(tile, origin, heightAt(geography, tile)), PALETTE.selectedTint);
+		}
 	}
+	ctx.beginPath();
+	for (const tile of TILES) {
+		if (tile.column < first || tile.column > last) continue;
+		const [a, b, c, d] = tileCorners(tile, origin, heightAt(geography, tile));
+		if (!a || !b || !c || !d) continue;
+		if (tile.column === first) { ctx.moveTo(d.x, d.y); ctx.lineTo(a.x, a.y); }
+		if (tile.column === last) { ctx.moveTo(b.x, b.y); ctx.lineTo(c.x, c.y); }
+		if (tile.row === 0) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+		if (tile.row === GRID.rows - 1) { ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); }
+	}
+	ctx.strokeStyle = PALETTE.outlineShadow;
+	ctx.lineWidth = 4;
+	ctx.stroke();
+	ctx.strokeStyle = PALETTE.outline;
+	ctx.lineWidth = 1.5;
+	ctx.stroke();
 }
 
 export function drawStaticMap(ctx: CanvasRenderingContext2D, { origin, scale, dpr }: MapView, landmarks: MapScene["landmarks"], geography: Geography) {
@@ -165,9 +164,10 @@ export function drawStaticMap(ctx: CanvasRenderingContext2D, { origin, scale, dp
 	ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
 	drawShoreline(ctx, origin);
 	for (const { tile, kind } of geography.parcels) drawParcel(ctx, tile, kind, origin, geography);
-	for (const { tile } of geography.buildings) {
+	for (const site of geography.buildings) {
+		const { tile } = site;
 		const ground = toScreen(tile.column + 0.5, tile.row + 0.5, origin);
-		SPRITES.house(ctx, { x: ground.x, y: ground.y - heightAt(geography, tile) });
+		drawBuilding(ctx, { x: ground.x, y: ground.y - heightAt(geography, tile) }, site, scale);
 	}
 	drawProps(ctx, origin, geography);
 	drawLandmarks(ctx, origin, geography, landmarks);

@@ -1,5 +1,6 @@
 import type { DistrictId } from "../game/types";
 import type { Point } from "./isometric";
+import type { BuildingSite, Prop } from "./geography";
 
 export type Sprite = (ctx: CanvasRenderingContext2D, at: Point) => void;
 export type PumpState = "damaged" | "working" | "repaired";
@@ -204,3 +205,81 @@ export const PUMPS: Readonly<Record<PumpState, Sprite>> = {
 	working: workingPump,
 	repaired: repairedPump,
 };
+
+const BUILDING_COLORS = {
+	house: { left: "#cfb891", right: "#e6d5b5", roof: "#aa5b44" },
+	shop: { left: "#bd9d76", right: "#e1c399", roof: "#7c755a" },
+	civic: { left: "#b4b8aa", right: "#e1e4d5", roof: "#547b80" },
+	warehouse: { left: "#9d9f92", right: "#c4c7b8", roof: "#686d68" },
+} as const;
+
+export function drawBuilding(ctx: CanvasRenderingContext2D, at: Point, site: BuildingSite, zoom: number) {
+	const halfWidth = site.use === "shop" ? 17 : site.use === "warehouse" ? 16 : 13;
+	const height = site.storeys * 8 + 6;
+	const roof = box(ctx, at, halfWidth, height, BUILDING_COLORS[site.use]);
+	ctx.fillStyle = site.seed % 2 === 0 ? "#f4e3bc" : "#d4e5d7";
+	for (let floor = 0; floor < site.storeys; floor++) {
+		const y = at.y - 8 - floor * 8;
+		ctx.fillRect(at.x - halfWidth + 4, y, 3, 4);
+		ctx.fillRect(at.x + halfWidth - 7, y, 3, 4);
+	}
+	ctx.fillStyle = "#564335";
+	ctx.fillRect(at.x + 2, at.y - 8, 5, 8);
+	if (site.use === "house") {
+		const apex = { x: at.x, y: roof.front.y - 7 };
+		polygon(ctx, [roof.left, roof.front, apex], "#a45443", INK);
+		polygon(ctx, [roof.front, roof.right, apex], "#c46b4e", INK);
+	}
+	if (site.use === "shop") {
+		const awningY = at.y - 12;
+		polygon(ctx, [
+			{ x: at.x - 15, y: awningY }, { x: at.x + 15, y: awningY },
+			{ x: at.x + 18, y: awningY + 5 }, { x: at.x - 18, y: awningY + 5 },
+		], "#e6d4a8");
+		ctx.fillStyle = "#b65243";
+		for (let x = -14; x <= 12; x += 9) ctx.fillRect(at.x + x, awningY + 1, 4, 4);
+	}
+	if (zoom >= 1.2 && site.use !== "house") {
+		ctx.fillStyle = "#354c50";
+		ctx.fillRect(at.x - 16, at.y - height + 3, 32, 12 / zoom + 3);
+		ctx.fillStyle = "#ffffff";
+		ctx.font = `700 ${12 / zoom}px system-ui, sans-serif`;
+		ctx.textAlign = "center";
+		ctx.textBaseline = "top";
+		ctx.fillText(site.use === "shop" ? "OPEN" : site.use === "civic" ? "CARE" : "STORE", at.x, at.y - height + 4);
+	}
+}
+
+export function drawProp(ctx: CanvasRenderingContext2D, at: Point, kind: Prop["kind"]) {
+	const { x, y } = at;
+	ctx.fillStyle = kind === "boat" ? "#e1e8dd" : kind === "sandbags" ? "#bd9f70" : "#614c3d";
+	if (kind === "pole") {
+		ctx.fillRect(x - 1, y - 21, 2, 21);
+		ctx.fillStyle = "#e8c686";
+		ctx.fillRect(x - 3, y - 22, 6, 4);
+	} else if (kind === "bench") {
+		ctx.fillRect(x - 8, y - 5, 16, 2);
+		ctx.fillRect(x - 7, y - 3, 2, 5);
+		ctx.fillRect(x + 5, y - 3, 2, 5);
+	} else if (kind === "bin") {
+		ctx.fillRect(x - 3, y - 8, 6, 8);
+		ctx.fillRect(x - 4, y - 9, 8, 2);
+	} else if (kind === "fence") {
+		ctx.fillRect(x - 10, y - 5, 20, 2);
+		ctx.fillRect(x - 8, y - 7, 2, 7);
+		ctx.fillRect(x + 6, y - 7, 2, 7);
+	} else if (kind === "boat") {
+		polygon(ctx, [
+			{ x: x - 11, y }, { x, y: y + 5 }, { x: x + 11, y }, { x, y: y - 4 },
+		], ctx.fillStyle);
+		ctx.fillStyle = "#604638";
+		ctx.fillRect(x, y - 12, 1, 12);
+	} else {
+		for (let i = -1; i <= 1; i++) {
+			polygon(ctx, [
+				{ x: x + i * 7 - 4, y }, { x: x + i * 7, y: y + 3 },
+				{ x: x + i * 7 + 4, y }, { x: x + i * 7, y: y - 3 },
+			], ctx.fillStyle);
+		}
+	}
+}
