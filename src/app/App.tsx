@@ -41,7 +41,7 @@ const OVERLAYS: Readonly<Record<OverlayKind, ComponentType<OverlayProps>>> = {
 };
 
 export function App() {
-	const { state, dispatch, loadFailed, startNewGame } = useGame();
+	const { state, dispatch, loadFailed } = useGame();
 	const [screen, setScreen] = useState<Screen>("title");
 	const [overlays, setOverlays] = useState<readonly ActiveOverlay[]>([]);
 	const [selected, setSelected] = useState<DistrictId>("harbor");
@@ -63,6 +63,11 @@ export function App() {
 	const startCampaign = (opener: HTMLElement | null) => {
 		setScreen("game");
 		openOverlay("tutorial", opener);
+	};
+
+	const startNewCampaign = (opener: HTMLElement | null) => {
+		dispatch({ type: "reset" });
+		startCampaign(opener);
 	};
 
 	const continueCampaign = () => {
@@ -89,18 +94,10 @@ export function App() {
 					resumable={isResumable(state)}
 					onPlay={startCampaign}
 					onContinue={continueCampaign}
-					onNewCampaign={(opener) => {
-						dispatch({ type: "reset" });
-						startCampaign(opener);
-					}}
+					onNewCampaign={startNewCampaign}
 				/>
 				{loadFailed && (
-					<LoadErrorNotice
-						onNewGame={() => {
-							startNewGame();
-							startCampaign(null);
-						}}
-					/>
+					<LoadErrorNotice onNewGame={() => startNewCampaign(null)} />
 				)}
 				{overlayLayer}
 			</OverlayOpener>

@@ -1,16 +1,8 @@
-import { ACTIONS } from "./actions";
-import { ACTION_EFFECTS, CAMPAIGN, DISTRICT_IDS, DISTRICT_START, MAX_PERCENT } from "./config";
-import type {
-	Action,
-	ActionKind,
-	District,
-	DistrictId,
-	DistrictResult,
-	GameState,
-	Phase,
-	Snapshot,
-	WeekReport,
-} from "./types";
+import { ACTIONS, canApplyAction } from "./actions";
+import { DISTRICT_IDS } from "./config";
+import { createInitialState } from "./initialState";
+import { step } from "./simulation";
+import type { Action, ActionKind, Command, GameState, Phase } from "./types";
 
 export const SAVE_KEY = "after-the-flood-save-v1";
 
@@ -24,6 +16,8 @@ class InvalidSave extends Error {}
 
 type Fields = Readonly<Record<string, unknown>>;
 
+type LoggedCommand = Readonly<{ command: Command; path: string }>;
+
 const PHASES: readonly Phase[] = ["planning", "report", "results"];
 const ACTION_KINDS = Object.keys(ACTIONS) as readonly ActionKind[];
 
@@ -36,35 +30,14 @@ function fields(value: unknown, path: string): Fields {
 	return value as Fields;
 }
 
-function int(value: unknown, path: string, min: number, max = Number.MAX_SAFE_INTEGER): number {
-	ensure(Number.isInteger(value), path, "must be an integer");
-	const n = value as number;
-	ensure(n >= min && n <= max, path, `must be within ${min} to ${max}`);
-	return n;
-}
-
-const count = (value: unknown, path: string) => int(value, path, 0);
-const percent = (value: unknown, path: string) => int(value, path, 0, MAX_PERCENT);
-
-function bool(value: unknown, path: string): boolean {
-	ensure(typeof value === "boolean", path, "must be a boolean");
-	return value;
-}
-
 function oneOf<T extends string>(value: unknown, path: string, options: readonly T[]): T {
 	ensure(options.includes(value as T), path, `must be one of ${options.join(", ")}`);
 	return value as T;
 }
 
-function list<T>(value: unknown, path: string, read: (item: unknown, path: string, index: number) => T): T[] {
+function list<T>(value: unknown, path: string, read: (item: unknown, path: string) => T): T[] {
 	ensure(Array.isArray(value), path, "must be an array");
-	return value.map((item, index) => read(item, `${path}[${index}]`, index));
-}
-
-function byDistrict<T>(value: unknown, path: string, read: (item: unknown, path: string, id: DistrictId) => T) {
-	const record = fields(value, path);
-	const entries = DISTRICT_IDS.map((id) => [id, read(record[id], `${path}.${id}`, id)] as const);
-	return Object.fromEntries(entries) as Record<DistrictId, T>;
+	return value.map((item, index) => read(item, `${path}[${index}]`));
 }
 
 function readAction(value: unknown, path: string): Action {
@@ -75,137 +48,60 @@ function readAction(value: unknown, path: string): Action {
 	};
 }
 
-function readDistrict(value: unknown, path: string, id: DistrictId): District {
-	const f = fields(value, path);
-	const start = DISTRICT_START[id];
-	ensure(f.id === id, `${path}.id`, `must equal its key ${id}`);
-	for (const key of ["name", "population", "baseCareCapacity", "exposureMultiplier"] as const) {
-		ensure(f[key] === start[key], `${path}.${key}`, `must equal the campaign constant ${start[key]}`);
-	}
-	const treatmentPointBuilt = bool(f.treatmentPointBuilt, `${path}.treatmentPointBuilt`);
-	const newTreatmentCapacity = treatmentPointBuilt ? ACTION_EFFECTS.treatmentPointCapacity : 0;
-	ensure(
-		f.newTreatmentCapacity === newTreatmentCapacity,
-		`${path}.newTreatmentCapacity`,
-		`must be ${newTreatmentCapacity} when treatmentPointBuilt is ${treatmentPointBuilt}`,
+const acts = (actions: readonly Action[], path: string): LoggedCommand[] =>
+	actions.map((action, index) => ({ command: { type: "act", ...action }, path: `${path}[${index}]` }));
+
+function readLog(save: Fields): LoggedCommand[] {
+	const phase = oneOf(save.phase, "save.phase", PHASES);
+	const weeks = list(save.history, "save.history", (report, path): LoggedCommand[] => [
+		...acts(list(fields(report, path).actionsTaken, `${path}.actionsTaken`, readAction), `${path}.actionsTaken`),
+		{ command: { type: "endWeek" }, path },
+	]);
+	const log = weeks.flatMap((week, index): LoggedCommand[] =>
+		index < weeks.length - 1 || phase !== "report"
+			? [...week, { command: { type: "continue" }, path: `save.history[${index}]` }]
+			: week,
 	);
-	const coDesignDone = bool(f.coDesignDone, `${path}.coDesignDone`);
-	const coDesignBonusPending = bool(f.coDesignBonusPending, `${path}.coDesignBonusPending`);
-	ensure(!coDesignBonusPending || coDesignDone, `${path}.coDesignBonusPending`, "requires coDesignDone");
-	return {
-		...start,
-		id,
-		permanentWater: percent(f.permanentWater, `${path}.permanentWater`),
-		sanitation: percent(f.sanitation, `${path}.sanitation`),
-		newTreatmentCapacity,
-		temporaryWater: percent(f.temporaryWater, `${path}.temporaryWater`),
-		temporaryORSCapacity: count(f.temporaryORSCapacity, `${path}.temporaryORSCapacity`),
-		treatmentPointBuilt,
-		coDesignDone,
-		coDesignBonusPending,
-	};
+	if (phase !== "planning") return log;
+	return [...log, ...acts(list(save.weeklyActions, "save.weeklyActions", readAction), "save.weeklyActions")];
 }
 
-function readDistrictResult(value: unknown, path: string, id: DistrictId): DistrictResult {
-	const f = fields(value, path);
-	ensure(f.id === id, `${path}.id`, `must equal its key ${id}`);
-	const newCases = count(f.newCases, `${path}.newCases`);
-	const treated = count(f.treated, `${path}.treated`);
-	const untreated = count(f.untreated, `${path}.untreated`);
-	ensure(treated + untreated === newCases, `${path}.untreated`, "must equal newCases minus treated");
-	return {
-		id,
-		permanentWater: percent(f.permanentWater, `${path}.permanentWater`),
-		effectiveWater: percent(f.effectiveWater, `${path}.effectiveWater`),
-		sanitation: percent(f.sanitation, `${path}.sanitation`),
-		careCapacity: count(f.careCapacity, `${path}.careCapacity`),
-		newCases,
-		treated,
-		untreated,
-	};
+function refusal(state: GameState, command: Command): string {
+	if (command.type === "act") return canApplyAction(state, command).reason ?? "";
+	return `${command.type} is not possible in ${state.phase}`;
 }
 
-function readReport(value: unknown, path: string, index: number): WeekReport {
-	const f = fields(value, path);
-	ensure(f.week === index + 1, `${path}.week`, `must be ${index + 1}`);
-	return {
-		week: index + 1,
-		actionsTaken: list(f.actionsTaken, `${path}.actionsTaken`, readAction),
-		districtResults: byDistrict(f.districtResults, `${path}.districtResults`, readDistrictResult),
-		townNewCases: count(f.townNewCases, `${path}.townNewCases`),
-		townUntreated: count(f.townUntreated, `${path}.townUntreated`),
-		permanentTownWaterPercent: percent(f.permanentTownWaterPercent, `${path}.permanentTownWaterPercent`),
-		waterGapPoints: percent(f.waterGapPoints, `${path}.waterGapPoints`),
-	};
+function replay(log: readonly LoggedCommand[]): GameState {
+	return log.reduce((state, { command, path }) => {
+		const next = step(state, command);
+		if (next === state) throw new InvalidSave(`${path} cannot be replayed: ${refusal(state, command)}`);
+		return next;
+	}, createInitialState());
 }
 
-const sameActions = (a: readonly Action[], b: readonly Action[]) =>
-	a.length === b.length && a.every((action, i) => action.kind === b[i]?.kind && action.district === b[i]?.district);
-
-function readSnapshot(value: unknown, path: string): Snapshot {
-	const f = fields(value, path);
-	ensure(f.saveVersion === 1, `${path}.saveVersion`, "must be 1");
-	const phase = oneOf(f.phase, `${path}.phase`, PHASES);
-	const week = int(f.week, `${path}.week`, 1, CAMPAIGN.weeks);
-	const actionPoints = int(f.actionPoints, `${path}.actionPoints`, 0, CAMPAIGN.actionPointsPerWeek);
-	const weeklyActions = list(f.weeklyActions, `${path}.weeklyActions`, readAction);
-	const history = list(f.history, `${path}.history`, readReport);
-	const cumulativeUntreated = count(f.cumulativeUntreated, `${path}.cumulativeUntreated`);
-
-	ensure(
-		actionPoints + weeklyActions.length * CAMPAIGN.actionPointCost === CAMPAIGN.actionPointsPerWeek,
-		`${path}.weeklyActions`,
-		`must account for the ${CAMPAIGN.actionPointsPerWeek - actionPoints} AP spent`,
-	);
-	if (phase === "planning") {
-		ensure(history.length === week - 1, `${path}.history`, `must hold ${week - 1} reports in planning`);
+function match(expected: unknown, actual: unknown, path: string): void {
+	if (Array.isArray(expected)) {
+		ensure(
+			Array.isArray(actual) && actual.length === expected.length,
+			path,
+			`length must be ${expected.length} to match the replayed actions`,
+		);
+		expected.forEach((item, index) => match(item, actual[index], `${path}[${index}]`));
+	} else if (typeof expected === "object" && expected !== null) {
+		const record = fields(actual, path);
+		for (const key of Object.keys(record)) ensure(key in expected, `${path}.${key}`, "is not part of a save");
+		for (const [key, value] of Object.entries(expected)) match(value, record[key], `${path}.${key}`);
 	} else {
-		ensure(history.length === week, `${path}.history`, `must hold ${week} reports in ${phase}`);
-		const last = history.at(-1);
-		ensure(last?.week === week, `${path}.history`, `must end with the week ${week} report`);
-		ensure(sameActions(last.actionsTaken, weeklyActions), `${path}.weeklyActions`, "must match the last report");
+		ensure(actual === expected, path, `must be ${JSON.stringify(expected)} to match the replayed actions`);
 	}
-	ensure(phase !== "results" || week === CAMPAIGN.weeks, `${path}.phase`, `results requires week ${CAMPAIGN.weeks}`);
-	ensure(
-		cumulativeUntreated === history.reduce((sum, report) => sum + report.townUntreated, 0),
-		`${path}.cumulativeUntreated`,
-		"must equal the sum of untreated cases in history",
-	);
-
-	return {
-		phase,
-		week,
-		credits: count(f.credits, `${path}.credits`),
-		supplyKits: int(f.supplyKits, `${path}.supplyKits`, 0, CAMPAIGN.maxKits),
-		actionPoints,
-		collaboration: int(f.collaboration, `${path}.collaboration`, 0, CAMPAIGN.maxCollaboration),
-		districts: byDistrict(f.districts, `${path}.districts`, readDistrict),
-		weeklyActions,
-		history,
-		cumulativeUntreated,
-		saveVersion: 1,
-	};
 }
 
 function readState(value: unknown): GameState {
-	const snapshot = readSnapshot(value, "save");
-	const undoStack = list(fields(value, "save").undoStack, "save.undoStack", (item, path, index) => {
-		const previous = readSnapshot(item, path);
-		ensure(previous.phase === "planning", `${path}.phase`, "must be planning");
-		ensure(previous.week === snapshot.week, `${path}.week`, `must be ${snapshot.week}`);
-		ensure(previous.weeklyActions.length === index, `${path}.weeklyActions`, `must hold ${index} actions`);
-		return previous;
-	});
-	if (snapshot.phase === "planning") {
-		ensure(
-			undoStack.length === snapshot.weeklyActions.length,
-			"save.undoStack",
-			"must hold one snapshot per action this week",
-		);
-	} else {
-		ensure(undoStack.length === 0, "save.undoStack", `must be empty in ${snapshot.phase}`);
-	}
-	return { ...snapshot, undoStack };
+	const save = fields(value, "save");
+	ensure(save.saveVersion === 1, "save.saveVersion", "must be 1");
+	const state = replay(readLog(save));
+	match(state, save, "save");
+	return state;
 }
 
 export function parseSave(raw: string): ParsedSave {

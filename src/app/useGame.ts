@@ -8,7 +8,6 @@ export type Game = Readonly<{
 	state: GameState;
 	loadFailed: boolean;
 	dispatch: (command: Command) => void;
-	startNewGame: () => void;
 }>;
 
 type Session = Readonly<{ state: GameState; loadFailed: boolean }>;
@@ -48,15 +47,11 @@ function dispatch(command: Command) {
 	if (next !== state) commit(next);
 }
 
-function startNewGame() {
-	commit(createInitialState());
-}
-
 export function getLastSaveMs(): number | null {
 	return lastSaveMs;
 }
 
 export function useGame(): Game {
 	const { state, loadFailed } = useSyncExternalStore(subscribe, getSession);
-	return { state, loadFailed, dispatch, startNewGame };
+	return { state, loadFailed, dispatch };
 }

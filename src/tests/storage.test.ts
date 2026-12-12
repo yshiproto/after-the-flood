@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../game/initialState";
 import { step } from "../game/simulation";
@@ -7,10 +7,15 @@ import type { Command, GameState, Snapshot } from "../game/types";
 
 type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
 
-const ROUTE = JSON.parse(readFileSync(new URL("../../routes/reference.json", import.meta.url), "utf8")) as Command[];
-const STATES = ROUTE.reduce<GameState[]>((states, command) => [...states, step(states.at(-1)!, command)], [
-	createInitialState(),
-]);
+const ROUTES_DIR = new URL("../../routes/", import.meta.url);
+const readRoute = (file: string) => JSON.parse(readFileSync(new URL(file, ROUTES_DIR), "utf8")) as Command[];
+const statesOf = (route: readonly Command[]) =>
+	route.reduce<GameState[]>((states, command) => [...states, step(states.at(-1)!, command)], [createInitialState()]);
+
+const STATES = statesOf(readRoute("reference.json"));
+const ROUTE_STATES = readdirSync(ROUTES_DIR)
+	.filter((file) => file.endsWith(".json"))
+	.flatMap((file) => statesOf(readRoute(file)).map((state, index) => [file, index, state] as const));
 
 function find(predicate: (state: GameState) => boolean): GameState {
 	const state = STATES.find(predicate);
@@ -26,10 +31,17 @@ const WEEK_2_REPORT = find((s) => s.phase === "report" && s.week === 2);
 const RESULTS = find((s) => s.phase === "results");
 
 function tamper(state: GameState, change: (save: Mutable<GameState>) => void): string {
-	const save = structuredClone(state) as Mutable<GameState>;
+	const save = JSON.parse(JSON.stringify(state)) as Mutable<GameState>;
 	change(save);
 	return JSON.stringify(save);
 }
+
+const everywhere =
+	(change: (snapshot: Mutable<Snapshot>) => void) =>
+	(save: Mutable<GameState>): void => {
+		change(save);
+		save.undoStack.forEach(change);
+	};
 
 function rejection(raw: string): string {
 	const parsed = parseSave(raw);
@@ -44,6 +56,10 @@ describe("parseSave round trips", () => {
 		["the Week 2 report", WEEK_2_REPORT],
 		["results", RESULTS],
 	])("acceptance test 12: restores %s exactly", (_, state) => {
+		expect(parseSave(JSON.stringify(state))).toEqual({ ok: true, state });
+	});
+
+	it.each(ROUTE_STATES)("restores every state of %s, step %i", (_, __, state) => {
 		expect(parseSave(JSON.stringify(state))).toEqual({ ok: true, state });
 	});
 
@@ -73,40 +89,51 @@ describe("parseSave rejects", () => {
 	});
 
 	it.each<[string, GameState, (save: Mutable<GameState>) => void, RegExp]>([
-		["saveVersion 2", WEEK_3_ONE_ACTION, (s) => ((s as { saveVersion: unknown }).saveVersion = 2), /^save\.saveVersion/],
-		["saveVersion as a string", WEEK_3_ONE_ACTION, (s) => ((s as { saveVersion: unknown }).saveVersion = "1"), /^save\.saveVersion/],
-		["a missing saveVersion", WEEK_3_ONE_ACTION, (s) => delete (s as { saveVersion?: unknown }).saveVersion, /^save\.saveVersion/],
-		["a district id that differs from its key", WEEK_3_ONE_ACTION, (s) => (s.districts.harbor.id = "market"), /^save\.districts\.harbor\.id/],
-		["a planning save whose history is not week - 1 long", WEEK_3_ONE_ACTION, (s) => s.history.pop(), /^save\.history must hold 2 reports in planning/],
-		["a report save whose history is not week long", WEEK_2_REPORT, (s) => s.history.pop(), /^save\.history must hold 2 reports in report/],
-		["a report save whose last report is another week", WEEK_2_REPORT, (s) => (s.week = 3), /^save\.history must hold 3 reports in report/],
-		["results before Week 8", WEEK_2_REPORT, (s) => (s.phase = "results"), /^save\.phase results requires week 8/],
-		["Week 0", createInitialState(), (s) => (s.week = 0), /^save\.week must be within 1 to 8/],
-		["Week 9", RESULTS, (s) => (s.week = 9), /^save\.week must be within 1 to 8/],
-		["3 AP", createInitialState(), (s) => (s.actionPoints = 3), /^save\.actionPoints must be within 0 to 2/],
-		["negative AP", createInitialState(), (s) => (s.actionPoints = -1), /^save\.actionPoints must be within 0 to 2/],
-		["negative credits", createInitialState(), (s) => (s.credits = -1), /^save\.credits must be within 0/],
-		["fractional credits", createInitialState(), (s) => (s.credits = 1.5), /^save\.credits must be an integer/],
-		["credits as a string", createInitialState(), (s) => ((s as { credits: unknown }).credits = "90"), /^save\.credits must be an integer/],
-		["16 kits", createInitialState(), (s) => (s.supplyKits = 16), /^save\.supplyKits must be within 0 to 15/],
-		["negative kits", createInitialState(), (s) => (s.supplyKits = -1), /^save\.supplyKits must be within 0 to 15/],
-		["water above 100%", createInitialState(), (s) => (s.districts.ridge.permanentWater = 101), /^save\.districts\.ridge\.permanentWater must be within 0 to 100/],
-		["negative sanitation", createInitialState(), (s) => (s.districts.harbor.sanitation = -1), /^save\.districts\.harbor\.sanitation must be within 0 to 100/],
-		["a report percentage above 100", WEEK_2_REPORT, (s) => (s.history[0]!.permanentTownWaterPercent = 101), /^save\.history\[0\]\.permanentTownWaterPercent/],
-		["collaboration above 100", createInitialState(), (s) => (s.collaboration = 101), /^save\.collaboration must be within 0 to 100/],
-		["a treatment point with no capacity", createInitialState(), (s) => (s.districts.harbor.treatmentPointBuilt = true), /^save\.districts\.harbor\.newTreatmentCapacity must be 6/],
-		["treatment capacity without a treatment point", createInitialState(), (s) => (s.districts.harbor.newTreatmentCapacity = 6), /^save\.districts\.harbor\.newTreatmentCapacity must be 0/],
-		["a pending co-design bonus without co-design", createInitialState(), (s) => (s.districts.market.coDesignBonusPending = true), /^save\.districts\.market\.coDesignBonusPending requires coDesignDone/],
-		["an undo stack in a report", WEEK_2_REPORT, (s) => s.undoStack.push(structuredClone(WEEK_3_ONE_ACTION.undoStack[0]!) as Mutable<Snapshot>), /^save\.undoStack/],
-		["a report whose actions disagree with the AP spent", WEEK_2_REPORT, (s) => (s.actionPoints = 2), /^save\.weeklyActions must account for the 0 AP spent/],
-		["a planning save whose actions disagree with the AP spent", WEEK_3_ONE_ACTION, (s) => (s.actionPoints = 2), /^save\.weeklyActions must account for the 0 AP spent/],
-		["a report whose actions differ from its last report", WEEK_2_REPORT, (s) => (s.weeklyActions = s.weeklyActions.map((a) => ({ ...a, district: "ridge" }))), /^save\.weeklyActions must match the last report/],
-		["a planning save with a missing undo snapshot", WEEK_3_ONE_ACTION, (s) => s.undoStack.pop(), /^save\.undoStack must hold one snapshot per action/],
-		["an undo snapshot from another week", WEEK_3_ONE_ACTION, (s) => (s.undoStack[0]!.week = 2), /^save\.undoStack\[0\]/],
-		["an unknown action kind", WEEK_3_ONE_ACTION, (s) => ((s.weeklyActions[0] as { kind: unknown }).kind = "bribe"), /^save\.weeklyActions\[0\]\.kind/],
-		["a changed district constant", createInitialState(), (s) => (s.districts.ridge.population = 1), /^save\.districts\.ridge\.population/],
-		["cumulative untreated cases that disagree with history", WEEK_2_REPORT, (s) => (s.cumulativeUntreated += 1), /^save\.cumulativeUntreated/],
+		["saveVersion 2", WEEK_3_ONE_ACTION, (s) => ((s as { saveVersion: unknown }).saveVersion = 2), /^save\.saveVersion must be 1$/],
+		["saveVersion as a string", WEEK_3_ONE_ACTION, (s) => ((s as { saveVersion: unknown }).saveVersion = "1"), /^save\.saveVersion must be 1$/],
+		["a missing saveVersion", WEEK_3_ONE_ACTION, (s) => delete (s as { saveVersion?: unknown }).saveVersion, /^save\.saveVersion must be 1$/],
 		["an unknown phase", createInitialState(), (s) => ((s as { phase: unknown }).phase = "paused"), /^save\.phase must be one of/],
+		["an unknown action kind", WEEK_3_ONE_ACTION, (s) => ((s.weeklyActions[0] as { kind: unknown }).kind = "bribe"), /^save\.weeklyActions\[0\]\.kind must be one of/],
+		["history that is not an array", WEEK_2_REPORT, (s) => ((s as { history: unknown }).history = {}), /^save\.history must be an array/],
+		["a key no save has", createInitialState(), (s) => ((s as { cheat?: unknown }).cheat = true), /^save\.cheat is not part of a save$/],
+		["a district id that differs from its key", WEEK_3_ONE_ACTION, (s) => (s.districts.harbor.id = "market"), /^save\.districts\.harbor\.id must be "harbor"/],
+		["a planning save whose history is not week - 1 long", WEEK_3_ONE_ACTION, (s) => s.history.pop(), /^save\.week must be 2/],
+		["a report save whose history is not week long", WEEK_2_REPORT, (s) => s.history.pop(), /^save\.week must be 1/],
+		["a report save whose last report is another week", WEEK_2_REPORT, (s) => (s.week = 3), /^save\.week must be 2/],
+		["results before Week 8", WEEK_2_REPORT, (s) => (s.phase = "results"), /^save\.phase must be "planning"/],
+		["Week 0", createInitialState(), (s) => (s.week = 0), /^save\.week must be 1/],
+		["Week 9", RESULTS, (s) => (s.week = 9), /^save\.week must be 8/],
+		["3 AP", createInitialState(), (s) => (s.actionPoints = 3), /^save\.actionPoints must be 2/],
+		["negative AP", createInitialState(), (s) => (s.actionPoints = -1), /^save\.actionPoints must be 2/],
+		["negative credits", createInitialState(), (s) => (s.credits = -1), /^save\.credits must be 90/],
+		["fractional credits", createInitialState(), (s) => (s.credits = 90.5), /^save\.credits must be 90/],
+		["credits as a string", createInitialState(), (s) => ((s as { credits: unknown }).credits = "90"), /^save\.credits must be 90/],
+		["16 kits", createInitialState(), (s) => (s.supplyKits = 16), /^save\.supplyKits must be 10/],
+		["negative kits", createInitialState(), (s) => (s.supplyKits = -1), /^save\.supplyKits must be 10/],
+		["water above 100%", createInitialState(), (s) => (s.districts.ridge.permanentWater = 101), /^save\.districts\.ridge\.permanentWater must be 85/],
+		["negative sanitation", createInitialState(), (s) => (s.districts.harbor.sanitation = -1), /^save\.districts\.harbor\.sanitation must be 25/],
+		["a report percentage above 100", WEEK_2_REPORT, (s) => (s.history[0]!.permanentTownWaterPercent = 101), /^save\.history\[0\]\.permanentTownWaterPercent must be/],
+		["collaboration above 100", createInitialState(), (s) => (s.collaboration = 101), /^save\.collaboration must be 45/],
+		["a treatment point with no capacity", createInitialState(), (s) => (s.districts.harbor.treatmentPointBuilt = true), /^save\.districts\.harbor\.treatmentPointBuilt must be false/],
+		["treatment capacity without a treatment point", createInitialState(), (s) => (s.districts.harbor.newTreatmentCapacity = 6), /^save\.districts\.harbor\.newTreatmentCapacity must be 0/],
+		["a pending co-design bonus without co-design", createInitialState(), (s) => (s.districts.market.coDesignBonusPending = true), /^save\.districts\.market\.coDesignBonusPending must be false/],
+		["an undo stack in a report", WEEK_2_REPORT, (s) => s.undoStack.push(structuredClone(WEEK_3_ONE_ACTION.undoStack[0]!) as Mutable<Snapshot>), /^save\.undoStack length must be 0/],
+		["a report whose actions disagree with the AP spent", WEEK_2_REPORT, (s) => (s.actionPoints = 2), /^save\.actionPoints must be 0/],
+		["a planning save whose actions disagree with the AP spent", WEEK_3_ONE_ACTION, (s) => (s.actionPoints = 2), /^save\.actionPoints must be 1/],
+		["a report whose actions differ from its last report", WEEK_2_REPORT, (s) => (s.weeklyActions = s.weeklyActions.map((a) => ({ ...a, district: "ridge" }))), /^save\.weeklyActions\[0\]\.district must be "harbor"/],
+		["a planning save with a missing undo snapshot", WEEK_3_ONE_ACTION, (s) => s.undoStack.pop(), /^save\.undoStack length must be 1/],
+		["an undo snapshot from another week", WEEK_3_ONE_ACTION, (s) => (s.undoStack[0]!.week = 2), /^save\.undoStack\[0\]\.week must be 3/],
+		["a changed district constant", createInitialState(), (s) => (s.districts.ridge.population = 1), /^save\.districts\.ridge\.population must be/],
+		["cumulative untreated cases that disagree with history", WEEK_2_REPORT, (s) => (s.cumulativeUntreated += 1), /^save\.cumulativeUntreated must be/],
+		["an undo snapshot whose finalized report was rewritten", WEEK_3_ONE_ACTION, (s) => (s.undoStack[0]!.history[0]!.townUntreated -= 5), /^save\.undoStack\[0\]\.history\[0\]\.townUntreated must be/],
+		["an undo snapshot whose cumulative untreated cases were lowered", WEEK_3_ONE_ACTION, (s) => (s.undoStack[0]!.cumulativeUntreated -= 5), /^save\.undoStack\[0\]\.cumulativeUntreated must be/],
+		["temporary water 10 with no delivery", createInitialState(), (s) => (s.districts.harbor.temporaryWater = 10), /^save\.districts\.harbor\.temporaryWater must be 0/],
+		["ORS capacity with no ORS action", WEEK_3_ONE_ACTION, everywhere((s) => (s.districts.ridge.temporaryORSCapacity = 4)), /^save\.districts\.ridge\.temporaryORSCapacity must be 0/],
+		["no treatment point while history records one", WEEK_3_ONE_ACTION, everywhere((s) => Object.assign(s.districts.harbor, { treatmentPointBuilt: false, newTreatmentCapacity: 0 })), /^save\.districts\.harbor\.newTreatmentCapacity must be 6/],
+		["no co-design while history records one", WEEK_3_ONE_ACTION, everywhere((s) => Object.assign(s.districts.market, { coDesignDone: false, coDesignBonusPending: false })), /^save\.districts\.market\.coDesignDone must be true/],
+		["a second treatment point in one district", WEEK_3_ONE_ACTION, (s) => (s.weeklyActions[0] = { kind: "treatmentPoint", district: "harbor" }), /^save\.weeklyActions\[0\] cannot be replayed: Harbor already has a new treatment point\.$/],
+		["a week with more actions than AP", WEEK_2_REPORT, (s) => s.history[0]!.actionsTaken.push({ kind: "repairWater", district: "ridge" }), /^save\.history\[0\]\.actionsTaken\[2\] cannot be replayed: No actions remaining this week\.$/],
+		["a report after the campaign ended", RESULTS, (s) => s.history.push(structuredClone(s.history[0]!)), /^save\.history\[8\]\.actionsTaken\[0\] cannot be replayed: The campaign is over\.$/],
 	])("%s", (_, state, change, error) => {
 		expect(rejection(tamper(state, change))).toMatch(error);
 	});

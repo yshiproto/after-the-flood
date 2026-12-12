@@ -6,8 +6,6 @@ import type { Command, GameState } from "../../src/game/types";
 import { play, readRoute } from "./play";
 import { continueCampaign, skipTutorial, startCampaign } from "./start";
 
-const SHOTS = "/tmp/atf-owner/atf-5";
-
 const ROUTE = readRoute("reference");
 
 const replay = (commands: readonly Command[]) => commands.reduce(step, createInitialState());
@@ -34,6 +32,11 @@ const WEEK_3_ONE_ACTION: readonly Command[] = [
 ];
 const WEEK_2_REPORT = indexAfter((s) => s.phase === "report" && s.week === 2);
 
+const REWRITTEN_UNDO = JSON.parse(JSON.stringify(replay(WEEK_3_ONE_ACTION))) as {
+	undoStack: { history: { townUntreated: number }[] }[];
+};
+REWRITTEN_UNDO.undoStack[0]!.history[0]!.townUntreated = 0;
+
 const gameState = (page: Page) => page.evaluate(() => window.__atf?.state);
 const savedGame = (page: Page) => page.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
 
@@ -55,7 +58,6 @@ test("reload in Week 3 after one action, then Continue campaign, resumes Week 3 
 	await page.reload();
 	await expect(page.getByRole("button", { name: "New campaign" })).toBeVisible();
 	await expect(playButton(page)).toHaveCount(0);
-	await page.screenshot({ path: `${SHOTS}/title-continue.png`, fullPage: true });
 	await continueCampaign(page);
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "End Week", exact: true })).toBeFocused();
@@ -64,7 +66,6 @@ test("reload in Week 3 after one action, then Continue campaign, resumes Week 3 
 	await expect(stat(page, "credits")).toHaveText(String(before?.credits));
 	await expect(page.locator(".actions-remaining")).toHaveText("Actions remaining: 1");
 	expect(await gameState(page)).toEqual(before);
-	await page.screenshot({ path: `${SHOTS}/resume-planning.png`, fullPage: true });
 });
 
 test("New campaign asks first, cancel keeps the save, and confirm wipes the save and starts Week 1", async ({
@@ -76,7 +77,6 @@ test("New campaign asks first, cancel keeps the save, and confirm wipes the save
 	const confirm = page.getByRole("dialog", { name: "Start a new campaign?" });
 	await page.getByRole("button", { name: "New campaign" }).click();
 	await expect(confirm).toBeVisible();
-	await page.screenshot({ path: `${SHOTS}/new-campaign-confirm.png`, fullPage: true });
 	await confirm.getByRole("button", { name: "Keep my campaign" }).click();
 	await expect(confirm).toBeHidden();
 	await expect(continueButton(page)).toBeVisible();
@@ -98,7 +98,6 @@ test("reload with the Week 2 report open restores the report, and Continue match
 	await page.reload();
 	await continueCampaign(page);
 	await expect(reportDialog(page)).toHaveAccessibleName("Week 2 report");
-	await page.screenshot({ path: `${SHOTS}/resume-report.png`, fullPage: true });
 	await play(page, { type: "continue" });
 	expect(await gameState(page)).toEqual(replay([...ROUTE.slice(0, WEEK_2_REPORT), { type: "continue" }]));
 });
@@ -113,12 +112,12 @@ test("reload on Results restores identical Results", async ({ page }) => {
 	await expect(results.getByRole("heading", { level: 2 })).toHaveText("Equitable Recovery");
 	expect(await results.innerText()).toBe(before);
 	expect(await gameState(page)).toEqual(replay(ROUTE));
-	await page.screenshot({ path: `${SHOTS}/resume-results.png`, fullPage: true });
 });
 
-for (const { name, save, shot } of [
-	{ name: "corrupt JSON", save: '{"broken"', shot: "corrupt-save" },
-	{ name: "saveVersion 2", save: JSON.stringify({ ...createInitialState(), saveVersion: 2 }), shot: "unknown-version" },
+for (const { name, save } of [
+	{ name: "corrupt JSON", save: '{"broken"' },
+	{ name: "saveVersion 2", save: JSON.stringify({ ...createInitialState(), saveVersion: 2 }) },
+	{ name: "an undo snapshot that rewrites the Week 1 report", save: JSON.stringify(REWRITTEN_UNDO) },
 ]) {
 	test(`a save with ${name} shows the load notice, and New game starts Week 1`, async ({ page }) => {
 		const errors: Error[] = [];
@@ -127,7 +126,6 @@ for (const { name, save, shot } of [
 		const notice = page.getByRole("dialog", { name: "Save could not be loaded" });
 		await expect(notice).toBeVisible();
 		await expect(continueButton(page)).toHaveCount(0);
-		await page.screenshot({ path: `${SHOTS}/${shot}.png`, fullPage: true });
 		expect(await savedGame(page)).toBe(save);
 		await notice.getByRole("button", { name: "New game" }).click();
 		await expect(notice).toBeHidden();
@@ -151,7 +149,6 @@ test("two actions then two undos restore the start of the week, and Undo shows w
 	expect(await gameState(page)).toEqual(start);
 	await expect(undoButton(page)).toHaveAttribute("aria-disabled", "true");
 	await expect(undoButton(page)).toHaveAccessibleDescription("Nothing to undo this week.");
-	await page.screenshot({ path: `${SHOTS}/undo-two.png`, fullPage: true });
 });
 
 test("Undo is disabled after End Week and Continue, and history keeps the closed week", async ({ page }) => {
@@ -162,7 +159,6 @@ test("Undo is disabled after End Week and Continue, and history keeps the closed
 	expect(await gameState(page)).toEqual(before);
 	expect(before?.history).toEqual(replay(ROUTE.slice(0, 4)).history);
 	await expect(undoButton(page)).toHaveAccessibleDescription("Nothing to undo this week.");
-	await page.screenshot({ path: `${SHOTS}/undo-boundary.png`, fullPage: true });
 });
 
 test("undo after a reload restores the start of the week", async ({ page }) => {
@@ -173,7 +169,6 @@ test("undo after a reload restores the start of the week", async ({ page }) => {
 	await continueCampaign(page);
 	await play(page, { type: "undo" });
 	expect(await gameState(page)).toEqual(start);
-	await page.screenshot({ path: `${SHOTS}/undo-after-reload.png`, fullPage: true });
 });
 
 test("Reset Campaign asks first, cancel keeps the campaign, and confirm starts Week 1 for good", async ({ page }) => {
@@ -188,7 +183,6 @@ test("Reset Campaign asks first, cancel keeps the campaign, and confirm starts W
 	await confirm.getByRole("button", { name: "Reset Campaign" }).click();
 	await expect(stat(page, "week")).toHaveText("1 of 8");
 	await expect(stat(page, "credits")).toHaveText("90");
-	await page.screenshot({ path: `${SHOTS}/reset-confirm.png`, fullPage: true });
 	await page.reload();
 	await expect(playButton(page)).toBeFocused();
 	expect(JSON.parse((await savedGame(page)) ?? "null")).toEqual(createInitialState());
