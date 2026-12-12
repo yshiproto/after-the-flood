@@ -536,7 +536,7 @@ type Snapshot = Omit<GameState, "undoStack">;
 
 - [ ] Create `src/graphics/camera.ts`, `src/graphics/geography.ts`, and `src/graphics/residents.ts`.
 - [ ] Edit `src/graphics/isometric.ts`, `src/graphics/drawMap.ts`, and `src/graphics/assets.ts`.
-- [ ] Edit `src/components/GameMap.tsx`, `src/components/DebugPanel.tsx`, `src/components/ActionPanel.tsx`, `src/components/EventLog.tsx`, `src/app/App.tsx`, and `src/styles/app.css`.
+- [ ] Edit `src/components/GameMap.tsx`, `src/components/DebugPanel.tsx`, `src/components/EventLog.tsx`, `src/app/App.tsx`, and `src/styles/app.css`.
 - [ ] Extend `src/tests/isometric.test.ts`; add geography, residents, and immersive e2e tests. Edit old e2e tests only where the layout changes.
 
 **Build.**
@@ -545,43 +545,44 @@ type Snapshot = Omit<GameState, "undoStack">;
 - [ ] Unit 2. Replace `STREETS` and scattered props with a seeded `Geography` of parcels, buildings, props, heights, seafront, and floodplain. Keep pumps at (2,8), (8,8), and (13,7). Harbor sits low and wet; Ridge rises above it. Gate with `npx playwright test reference-route --project=chromium` and neighborhood screenshots.
 - [ ] Unit 3. Draw original buildings with walls, roofs, windows, doors, awnings, and readable signage. Cache props and buildings. Gate with a frame median under 8 ms at device pixel ratio 2 and no static rebuild during hover or selection.
 - [ ] Unit 4. Derive residents with queue length `2 + round((100 - permanentWater) / 12)`. Show standing and walking residents, Harbor's damaged pump with sandbags, and standing water that recedes after repair. Under reduced motion nothing animates. Gate with an e2e repair test and zero document animations.
-- [ ] Unit 5. Replace the permanent action grid with a tray closed on first visit, opened by Actions or `A`. Preserve six actions, costs, durability, disabled reasons, and projections. Show one district banner and two name-only pins. Collapse the event log. Keep district figures keyboard-reachable. Gate with coverage at most 25.0%, free town rectangle at least 45%, and no text under 12 px.
+- [ ] Unit 5. Widen the town column, keep all six action cards visible, and overlay the event log at the map's bottom-left edge. Preserve every accessible name, role, projection, cost, disabled reason, keyboard path, and ATF-3 and ATF-6 lane predicate. Gate with an e2e test requiring the canvas box to cover at least 40% of 1280 by 720 and 30% of 1024 by 768.
+- [ ] Unit 6. Draw exactly one permanent district name on the canvas, for the selected district, with its territory outline. Make canvas text at least 12 screen px. Keep overlays at most 5.0% of the canvas and its largest clear rectangle at least 90% at both viewports. A Harbor repair triggers one static rebuild, not three. Gate with the same e2e budget test and one full-week rebuild check.
 - [ ] Keep rules in read-only `src/game/`. Use original art, show infrastructure damage rather than harm to residents, and label case numbers "fictional estimates."
 
 **You see.**
 
-- [ ] At 1280 by 720 the town fills the screen. Harbor is visibly wet and damaged, Ridge sits higher, residents stand and walk near pumps, and repair changes the pump and water. The HUD stays at the edges until Actions opens.
+- [ ] At 1280 by 720 the town occupies at least 40% of the viewport. Harbor is visibly wet and damaged, Ridge sits higher, residents stand and walk near pumps, and repair changes the pump and water. All six action cards remain visible beside the town.
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
 - [ ] Run `npx vitest run isometric` with 192 tile round trips at zoom 1 and 2, offsets, and nonzero heights.
 - [ ] Run `npm test -- geography residents`; two geography builds match exactly and queue length follows permanent water.
-- [ ] Run `npx playwright test reference-route --project=chromium` and `npx playwright test immersive --project=chromium` at the unit gates, then `npx playwright test` on the final head.
+- [ ] Run `npx playwright test reference-route --project=chromium` and `npx playwright test immersive --project=chromium` at the unit gates. The immersive gate measures both canvas sizes, overlay coverage, the clear rectangle, font sizes, and rebuilds. Run `npx playwright test` on the final head.
 - [ ] Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run replay -- routes/reference.json` before reporting.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `task (anthropic/claude-sonnet-5-5:high)` at the PR head, per the boot recipe.
 
-- [ ] Lane 1. Compare old and new 1280 by 720 planning screens and select Harbor. Save `atf-8-review-start-1280.png`. Pass when the new town is full-bleed and the Harbor panel retains its original figures.
+- [ ] Lane 1. Compare old and new 1280 by 720 planning screens and select Harbor. Save `atf-8-review-start-1280.png`. Pass when the canvas covers at least 40% of the viewport and the Harbor panel retains its original figures.
 - [ ] Lane 2. Repair Harbor and add a treatment point. Save `atf-8-review-harbor-repair.png`. Pass when the pump changes, water recedes, the queue shrinks, and panel and text alternative agree.
 - [ ] Lane 3. Zoom, drag, reset the camera, and click district tiles. Save `atf-8-review-camera.png`. Pass when picking still selects the correct district.
-- [ ] Lane 4. Use only the keyboard to change districts, open Actions, take two actions, end the week, continue, and reach Results. Save `atf-8-review-keyboard.png`. Pass when every control has a focus ring and the route completes.
-- [ ] Lane 5. Resize to 1024 by 768 and open and close the tray. Save `atf-8-review-1024.png`. Pass when no horizontal overflow occurs and Ridge stays selected.
-- [ ] Lane 6. Toggle the tray at 1280 by 720. Save `atf-8-review-tray-open.png` and `atf-8-review-tray-closed.png`. Pass when the six cards remain usable and closed mode reveals the town.
+- [ ] Lane 4. Use only the keyboard to change districts, take two visible actions, end the week, continue, and reach Results. Save `atf-8-review-keyboard.png`. Pass when every control has a focus ring and the route completes.
+- [ ] Lane 5. Resize to 1024 by 768 and select Ridge. Save `atf-8-review-1024.png`. Pass when the canvas covers at least 30% of the viewport, no horizontal overflow occurs, and Ridge stays selected.
+- [ ] Lane 6. Inspect the six action cards at 1280 by 720 with the event log over the map's lower-left corner. Save `atf-8-review-visible-actions.png`. Pass when every card remains visible and the canvas covers at least 40% of the viewport.
 - [ ] Lane 7. Play a week under reduced motion. Save `atf-8-review-reduced-motion.png`. Pass when `document.getAnimations()` stays empty, residents remain visible, and idle draws stop.
 - [ ] Lane 8. Inspect a grayscale town, cards, and report. Save `atf-8-review-grayscale.png`. Pass when damage, durability, and target status read without color.
-- [ ] Lane 9. Run axe on planning with the tray closed and open. Save `atf-8-review-axe.png`. Pass when neither state has serious or critical violations.
+- [ ] Lane 9. Run axe on the planning screen with its visible action cards and inspect the selected district label. Save `atf-8-review-axe.png`. Pass when no serious or critical violation appears and only the selected district has a standing canvas label.
 - [ ] Lane 10. Select all districts and read landmarks, debug state, and console. Save `atf-8-review-landmarks.png`. Pass when pump sites stay fixed, labels match selection, and the console is clean.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. Median animated frame at 1280 by 720 and device pixel ratio 2, HUD coverage, largest free rectangle, minimum text size, and static rebuilds through one week.
-- [ ] Probe. Interleave head and `origin/atf-7-publish` redraws at `?debug=1`. Measure HUD coverage by the prototype method, union of viewport-clipped painted non-map boxes on a one-pixel mask, and find the largest free rectangle inside the canvas.
-- [ ] Baseline. Record the prototype hybrid's 43.5% coverage and 25.1% free rectangle, and measure the ATF-7 draw cost.
-- [ ] Rule. Fail above 8 ms median, above 25.0% HUD coverage, below 45% free rectangle, below 12 px text, or above the ATF-6 draw regression limit of 2 ms or 6 ms.
+- [ ] Metric. Canvas box area as a share of the viewport at 1280 by 720 and 1024 by 768, overlay coverage and largest clear canvas rectangle at both widths, minimum DOM and canvas-drawn font size, DPR 2 animated-frame median, and static rebuilds through a full week.
+- [ ] Probe. Read the canvas and viewport bounding boxes in the new e2e test. Rasterize only visible overlays drawn over the canvas and find the largest clear rectangle inside it. Interleave head and `origin/atf-7-publish` redraw probes after other browser work stops.
+- [ ] Baseline. Record ATF-7 canvas coverage as 19.5% and the prior ATF-8 head as 5.8%. Its interface union was 72.0%, canvas text 7.27 px, and forced-paint frame median 7.5 ms. The old 43.5% and 25.1% prototype occlusion measures do not define the new budget.
+- [ ] Rule. Fail when canvas coverage is below 40% at 1280 or 30% at 1024, overlay coverage exceeds 5.0%, the largest clear rectangle is below 90% of the canvas at either width, any text is below 12 px, the DPR 2 frame median exceeds 8 ms, or a Harbor repair triggers more than one static rebuild.
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] Copy start, Harbor repair, 1024 by 768, tray open and closed, reduced-motion, and grayscale screenshots to `decision-log/media/` with the `atf-8-review-` prefix.
+- [ ] Copy start, Harbor repair, 1024 by 768, visible actions, reduced-motion, and grayscale screenshots to `decision-log/media/` with the `atf-8-review-` prefix.
 - [ ] Record a short video of town repair and the keyboard action path, and present the screenshots and video to the operator.
 - [ ] Stop at code-ready and wait for the operator's review.
 
