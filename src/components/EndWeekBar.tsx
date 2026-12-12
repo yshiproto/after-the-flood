@@ -2,14 +2,13 @@ import { useRef, type Ref } from "react";
 import { useGame } from "../app/useGame";
 import type { GameState } from "../game/types";
 import { CampaignControls } from "./CampaignControls";
-import { LoadErrorNotice } from "./LoadErrorNotice";
 
 type Props = Readonly<{ state: GameState; onEndWeek: () => void; ref: Ref<HTMLButtonElement> }>;
 
 export function EndWeekBar({ state, onEndWeek, ref }: Props) {
 	const confirm = useRef<HTMLDialogElement>(null);
 	const keepPlanning = useRef<HTMLButtonElement>(null);
-	const { dispatch, loadFailed, startNewGame } = useGame();
+	const { dispatch } = useGame();
 	const remaining = `Actions remaining: ${state.actionPoints}`;
 
 	const endWeek = () => {
@@ -49,7 +48,6 @@ export function EndWeekBar({ state, onEndWeek, ref }: Props) {
 					</button>
 				</form>
 			</dialog>
-			{loadFailed && <LoadErrorNotice onNewGame={startNewGame} />}
 		</footer>
 	);
 }

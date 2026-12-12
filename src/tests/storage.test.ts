@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../game/initialState";
 import { step } from "../game/simulation";
-import { SAVE_KEY, loadSave, parseSave, saveGame } from "../game/storage";
+import { SAVE_KEY, isResumable, loadSave, parseSave, saveGame } from "../game/storage";
 import type { Command, GameState, Snapshot } from "../game/types";
 
 type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
@@ -109,6 +109,21 @@ describe("parseSave rejects", () => {
 		["an unknown phase", createInitialState(), (s) => ((s as { phase: unknown }).phase = "paused"), /^save\.phase must be one of/],
 	])("%s", (_, state, change, error) => {
 		expect(rejection(tamper(state, change))).toMatch(error);
+	});
+});
+
+describe("isResumable", () => {
+	const WEEK_1_ONE_ACTION = step(createInitialState(), { type: "act", kind: "repairWater", district: "harbor" });
+
+	it.each([
+		["the Week 1 start", createInitialState(), false],
+		["Week 1 after an action and its undo", step(WEEK_1_ONE_ACTION, { type: "undo" }), false],
+		["Week 1 after one action", WEEK_1_ONE_ACTION, true],
+		["planning in Week 3 after one action", WEEK_3_ONE_ACTION, true],
+		["the Week 2 report", WEEK_2_REPORT, true],
+		["results", RESULTS, true],
+	])("%s is %s", (_, state, resumable) => {
+		expect(isResumable(state)).toBe(resumable);
 	});
 });
 

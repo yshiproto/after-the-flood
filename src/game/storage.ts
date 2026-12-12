@@ -16,6 +16,10 @@ export const SAVE_KEY = "after-the-flood-save-v1";
 
 export type ParsedSave = Readonly<{ ok: true; state: GameState }> | Readonly<{ ok: false; error: string }>;
 
+export function isResumable(state: GameState): boolean {
+	return state.phase !== "planning" || state.week > 1 || state.weeklyActions.length > 0;
+}
+
 class InvalidSave extends Error {}
 
 type Fields = Readonly<Record<string, unknown>>;
