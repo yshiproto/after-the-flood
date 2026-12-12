@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DISTRICT_IDS } from "../game/config";
-import { DISTRICT_BANDS, GRID, TILES, districtOf, tileCenter, toScreen, toTile } from "../graphics/isometric";
+import { fitCamera, panBy, zoomAround } from "../graphics/camera";
+import { DISTRICT_BANDS, GRID, TILES, districtOf, screenToTile, tileCenter, tileToScreen, toScreen, toTile } from "../graphics/isometric";
 
 const ORIGIN = { x: 437, y: 61 };
 const NUDGE = 0.02;
@@ -67,6 +68,41 @@ describe("isometric projection", () => {
 		expect(toTile(pastLastRow.x, pastLastRow.y, ORIGIN)).toBeNull();
 		const pastLastColumn = toScreen(GRID.columns + 0.5, 5, ORIGIN);
 		expect(toTile(pastLastColumn.x, pastLastColumn.y, ORIGIN)).toBeNull();
+	});
+});
+
+describe("camera and tile heights", () => {
+	const viewport = { width: 1280, height: 720 };
+	const flat = Array(GRID.columns * GRID.rows).fill(0);
+
+	it("round-trips all 192 tile centers at fitted zoom and at zoom 2 with an offset", () => {
+		const fit = fitCamera(viewport);
+		const zoomed = { ...fit, zoom: 2, offsetX: 400, offsetY: 135 };
+		for (const camera of [fit, zoomed]) {
+			for (const tile of TILES) {
+				const top = tileToScreen(tile, 0, camera);
+				const center = { x: top.x, y: top.y + GRID.tileHeight * camera.zoom / 2 };
+				expect(screenToTile(center, camera, flat), `${tile.column},${tile.row} at zoom ${camera.zoom}`).toEqual(tile);
+			}
+		}
+	});
+
+	it("hit-tests tiles with nonzero heights in screen space", () => {
+		const heights = [...flat];
+		const camera = { ...fitCamera(viewport), zoom: 2, offsetX: 350, offsetY: 170 };
+		for (const tile of TILES) heights[tile.row * GRID.columns + tile.column] = tile.column > 10 ? 6 : tile.column < 4 ? -4 : 0;
+		for (const tile of TILES) {
+			const top = tileToScreen(tile, heights[tile.row * GRID.columns + tile.column]!, camera);
+			const center = { x: top.x, y: top.y + GRID.tileHeight * camera.zoom / 2 };
+			expect(screenToTile(center, camera, heights), `${tile.column},${tile.row} at height ${heights[tile.row * GRID.columns + tile.column]}`).toEqual(tile);
+		}
+	});
+
+	it("clamps zoom and pan without losing the viewport", () => {
+		const fit = fitCamera(viewport);
+		expect(zoomAround(fit, { x: 640, y: 360 }, 100).zoom).toBe(2.5);
+		expect(zoomAround(fit, { x: 640, y: 360 }, 0.001).zoom).toBe(fit.zoom);
+		expect(panBy(fit, 10_000, 10_000).offsetX).toBe(fit.offsetX);
 	});
 });
 

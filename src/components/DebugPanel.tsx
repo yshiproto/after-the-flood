@@ -3,6 +3,7 @@ import type { RefObject } from "react";
 import { getLastSaveMs } from "../app/useGame";
 import { DISTRICT_IDS } from "../game/config";
 import type { DistrictId, GameState } from "../game/types";
+import type { Camera } from "../graphics/camera";
 import type { Point } from "../graphics/isometric";
 import type { MapHandle } from "./GameMap";
 
@@ -13,6 +14,8 @@ export type AtfDebug = Readonly<{
 	lastSaveMs: number | null;
 	redraw: (draws: number) => number;
 	tileCenter: (column: number, row: number) => Point | null;
+	camera: Camera | null;
+	staticRebuilds: () => number;
 }>;
 
 declare global {
@@ -52,6 +55,10 @@ export function DebugPanel({ state, selected, map }: Props) {
 			},
 			redraw: (draws: number) => map.current?.redraw(draws) ?? NaN,
 			tileCenter: (column: number, row: number) => map.current?.tileCenterInViewport(column, row) ?? null,
+			get camera() {
+				return map.current?.camera() ?? null;
+			},
+			staticRebuilds: () => map.current?.staticRebuilds() ?? 0,
 		});
 		return () => {
 			delete window.__atf;

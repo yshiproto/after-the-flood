@@ -1,8 +1,10 @@
 import { DISTRICT_IDS } from "../game/config";
 import type { DistrictId } from "../game/types";
+import type { Camera } from "./camera";
 
 export type Tile = Readonly<{ column: number; row: number }>;
 export type Point = Readonly<{ x: number; y: number }>;
+export type TileHeights = readonly number[];
 
 export const GRID = { columns: 16, rows: 12, tileWidth: 48, tileHeight: 24 } as const;
 
@@ -49,3 +51,26 @@ export const TILES: readonly Tile[] = Array.from({ length: GRID.columns * GRID.r
 	column: index % GRID.columns,
 	row: Math.floor(index / GRID.columns),
 })).sort((a, b) => a.row + a.column - (b.row + b.column));
+
+export function tileToScreen(tile: Tile, height: number, camera: Camera): Point {
+	const ground = toScreen(tile.column, tile.row);
+	return {
+		x: camera.offsetX + ground.x * camera.zoom,
+		y: camera.offsetY + (ground.y - height) * camera.zoom,
+	};
+}
+
+export function screenToTile(point: Point, camera: Camera, heights: TileHeights): Tile | null {
+	const x = (point.x - camera.offsetX) / camera.zoom;
+	const y = (point.y - camera.offsetY) / camera.zoom;
+	for (let index = TILES.length - 1; index >= 0; index--) {
+		const tile = TILES[index];
+		if (!tile) continue;
+		const corner = toScreen(tile.column, tile.row);
+		const height = heights[tile.row * GRID.columns + tile.column] ?? 0;
+		const dx = Math.abs(x - corner.x) / HALF_WIDTH;
+		const dy = Math.abs(y - (corner.y + HALF_HEIGHT - height)) / HALF_HEIGHT;
+		if (dx + dy < 1) return tile;
+	}
+	return null;
+}

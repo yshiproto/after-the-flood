@@ -102,27 +102,6 @@ const SLAB_DEPTH = 8;
 const SEA_WIDTH = 1.6;
 const LABEL_ROW = -1.6;
 
-const BOUNDS = {
-	left: toScreen(-SEA_WIDTH, GRID.rows).x - 8,
-	right: toScreen(GRID.columns, 0).x + 28,
-	top: -6,
-	bottom: toScreen(GRID.columns, GRID.rows).y + SLAB_DEPTH + 6,
-};
-
-export function fitMap(width: number, height: number, dpr: number): MapView {
-	const boundsWidth = BOUNDS.right - BOUNDS.left;
-	const boundsHeight = BOUNDS.bottom - BOUNDS.top;
-	const scale = Math.min(1, width / boundsWidth, height / boundsHeight);
-	return {
-		origin: {
-			x: Math.round((width / scale - boundsWidth) / 2 - BOUNDS.left),
-			y: Math.round((height / scale - boundsHeight) / 2 - BOUNDS.top),
-		},
-		scale,
-		dpr,
-	};
-}
-
 function projectRect({ columns: [c0, c1], rows: [r0, r1] }: TileRect, origin: Point): Point[] {
 	return [toScreen(c0, r0, origin), toScreen(c1, r0, origin), toScreen(c1, r1, origin), toScreen(c0, r1, origin)];
 }
@@ -237,7 +216,7 @@ function drawHover(ctx: CanvasRenderingContext2D, origin: Point, tile: Tile) {
 	ctx.stroke();
 }
 
-export function drawMap(ctx: CanvasRenderingContext2D, { origin, scale, dpr }: MapView, scene: MapScene) {
+export function drawStaticMap(ctx: CanvasRenderingContext2D, { origin, scale, dpr }: MapView, landmarks: MapScene["landmarks"]) {
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 	ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
@@ -245,8 +224,12 @@ export function drawMap(ctx: CanvasRenderingContext2D, { origin, scale, dpr }: M
 	drawRoads(ctx, origin);
 	drawShoreline(ctx, origin);
 	for (const { tile, district, sprite } of PROPS) {
-		sprite(scene.landmarks[district])(ctx, tileCenter(tile, origin));
+		sprite(landmarks[district])(ctx, tileCenter(tile, origin));
 	}
+}
+
+export function drawMapOverlay(ctx: CanvasRenderingContext2D, { origin, scale, dpr }: MapView, scene: Pick<MapScene, "selected" | "hovered">) {
+	ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
 	drawLabels(ctx, origin, scene.selected);
 	drawSelection(ctx, origin, scene.selected);
 	if (scene.hovered) drawHover(ctx, origin, scene.hovered);
