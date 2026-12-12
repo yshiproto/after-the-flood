@@ -6,6 +6,8 @@ import { startCampaign } from "./start";
 const REFERENCE = readRoute("reference");
 const WEEK_ONE = REFERENCE.slice(0, REFERENCE.findIndex((command) => command.type === "continue") + 1);
 const FOCUS_RING = "rgb(11, 92, 173)";
+// Under parallel load, Firefox on the preview build passed a multi-screen axe test in 29.5 s and timed one out at 34.8 s.
+const LONG_TEST_TIMEOUT_MS = 60_000;
 
 async function expectNoSeriousViolations(page: Page) {
 	const { violations } = await new AxeBuilder({ page }).analyze();
@@ -37,20 +39,35 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 test.describe("axe finds no serious or critical violations", () => {
-	test("on the title screen and Sources", async ({ page }) => {
-		await page.goto("/");
+	test.describe.configure({ timeout: LONG_TEST_TIMEOUT_MS });
+
+	test("on the title screen", async ({ page }) => {
+		await page.goto("");
+		await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
 		await expectNoSeriousViolations(page);
+	});
+
+	test("on Sources", async ({ page }) => {
+		await page.goto("");
 		await page.getByRole("button", { name: "Sources" }).click();
 		await expect(page.getByRole("dialog", { name: "Sources and credits" })).toBeVisible();
 		await expectNoSeriousViolations(page);
 	});
 
-	test("on planning, the week report, and Results", async ({ page }) => {
+	test("on planning", async ({ page }) => {
 		await startCampaign(page);
 		await expectNoSeriousViolations(page);
+	});
+
+	test("on the week report", async ({ page }) => {
+		await startCampaign(page);
 		await play(page, { type: "endWeek" });
 		await expectNoSeriousViolations(page);
-		for (const command of readRoute("do-nothing").slice(1)) await play(page, command);
+	});
+
+	test("on Results", async ({ page }) => {
+		await startCampaign(page);
+		for (const command of readRoute("do-nothing")) await play(page, command);
 		await expect(page.getByRole("heading", { level: 2, name: "Unfinished Recovery" })).toBeVisible();
 		await expectNoSeriousViolations(page);
 	});
@@ -62,6 +79,7 @@ test.describe("at 1280 by 720", () => {
 	test("every action button and End Week sit inside the viewport, uncovered, through the reference route", async ({
 		page,
 	}) => {
+		test.setTimeout(LONG_TEST_TIMEOUT_MS);
 		await startCampaign(page);
 		for (const command of REFERENCE) {
 			if (command.type === "endWeek") {
@@ -159,7 +177,7 @@ test("a keyboard-only week reaches Week 2, and every focused control shows a rin
 		throw new Error(`Tab never reached ${name}`);
 	};
 
-	await page.goto("/");
+	await page.goto("");
 	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeFocused();
 	await page.keyboard.press("Enter");
 	const tutorial = page.getByRole("dialog", { name: "Choose a district" });
@@ -186,7 +204,7 @@ test("a keyboard-only week reaches Week 2, and every focused control shows a rin
 
 test("WebKit focuses Skip when Play opens the tutorial", async ({ page, browserName }) => {
 	test.skip(browserName !== "webkit", "WebKit-specific dialog focus");
-	await page.goto("/");
+	await page.goto("");
 	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeFocused();
 	await page.keyboard.press("Enter");
 	const tutorial = page.getByRole("dialog", { name: "Choose a district" });
