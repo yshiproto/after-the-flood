@@ -49,7 +49,7 @@ async function reloadWithSave(page: Page, save: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-	await startCampaign(page, "/?debug=1");
+	await startCampaign(page, "?debug=1");
 });
 
 test.describe("reload and replay", () => {

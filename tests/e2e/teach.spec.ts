@@ -35,7 +35,7 @@ async function expectSourcesScreen(page: Page) {
 }
 
 test("the title screen offers Play, How to Play, and Sources, and Play then Skip reaches planning", async ({ page }) => {
-	await page.goto("/");
+	await page.goto("");
 	await expect(page.getByRole("heading", { level: 1, name: "After the Flood" })).toBeVisible();
 	await expect(page.getByText(TITLE_PREMISE)).toBeVisible();
 	await expect(page.getByRole("button", { name: "How to Play" })).toBeVisible();
@@ -46,7 +46,7 @@ test("the title screen offers Play, How to Play, and Sources, and Play then Skip
 });
 
 test("the tutorial covers four steps with the disclaimer, closes on Escape, and Help reopens it", async ({ page }) => {
-	await page.goto("/");
+	await page.goto("");
 	await page.getByRole("button", { name: "Play", exact: true }).click();
 	for (const [index, step] of TUTORIAL_STEPS.entries()) {
 		const tutorial = page.getByRole("dialog", { name: step.title });
@@ -68,7 +68,7 @@ test("the tutorial covers four steps with the disclaimer, closes on Escape, and 
 });
 
 test("tutorial Back to the first step keeps keyboard focus on Next", async ({ page }) => {
-	await page.goto("/");
+	await page.goto("");
 	await page.getByRole("button", { name: "Play", exact: true }).click();
 	await page.getByRole("button", { name: "Next" }).click();
 	const back = page.getByRole("button", { name: "Back" });
@@ -115,7 +115,7 @@ test("How the model works opens from the district panel, calls the constants inv
 });
 
 test("Sources opens from the title and Escape returns focus to the title button", async ({ page }) => {
-	await page.goto("/");
+	await page.goto("");
 	const titleSources = page.getByRole("button", { name: "Sources" });
 	await titleSources.click();
 	await expectSourcesScreen(page);
