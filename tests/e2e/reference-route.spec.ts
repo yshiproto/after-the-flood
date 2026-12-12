@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { play, readRoute } from "./play";
 import { startCampaign } from "./start";
 
+// Under parallel load, Firefox replayed a full eight-week route in 8.3 to 31.3 s against the 30 s default.
+const ROUTE_TEST_TIMEOUT_MS = 60_000;
+
 type Expected = Readonly<{
 	tier: string;
 	met: number;
@@ -77,6 +80,7 @@ const ROUTES: ReadonlyArray<{ route: string; expected: Expected }> = [
 
 for (const { route, expected } of ROUTES) {
 	test(`plays routes/${route}.json by clicks and reaches ${expected.tier}`, async ({ page }) => {
+		test.setTimeout(ROUTE_TEST_TIMEOUT_MS);
 		await startCampaign(page);
 		for (const command of readRoute(route)) await play(page, command);
 		await expectResults(page, expected);
