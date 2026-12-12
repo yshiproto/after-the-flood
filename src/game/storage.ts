@@ -1,5 +1,5 @@
 import { ACTIONS, canApplyAction } from "./actions";
-import { DISTRICT_IDS } from "./config";
+import { CAMPAIGN, DISTRICT_IDS } from "./config";
 import { createInitialState } from "./initialState";
 import { step } from "./simulation";
 import type { Action, ActionKind, Command, GameState, Phase } from "./types";
@@ -35,9 +35,14 @@ function oneOf<T extends string>(value: unknown, path: string, options: readonly
 	return value as T;
 }
 
-function list<T>(value: unknown, path: string, read: (item: unknown, path: string) => T): T[] {
+function boundedArray(value: unknown, path: string, limit: number): unknown[] {
 	ensure(Array.isArray(value), path, "must be an array");
-	return value.map((item, index) => read(item, `${path}[${index}]`));
+	ensure(value.length <= limit, path, `length must not exceed ${limit}`);
+	return value;
+}
+
+function list<T>(value: unknown, path: string, limit: number, read: (item: unknown, path: string) => T): T[] {
+	return boundedArray(value, path, limit).map((item, index) => read(item, `${path}[${index}]`));
 }
 
 function readAction(value: unknown, path: string): Action {
@@ -53,8 +58,17 @@ const acts = (actions: readonly Action[], path: string): LoggedCommand[] =>
 
 function readLog(save: Fields): LoggedCommand[] {
 	const phase = oneOf(save.phase, "save.phase", PHASES);
-	const weeks = list(save.history, "save.history", (report, path): LoggedCommand[] => [
-		...acts(list(fields(report, path).actionsTaken, `${path}.actionsTaken`, readAction), `${path}.actionsTaken`),
+	const history = boundedArray(save.history, "save.history", CAMPAIGN.weeks);
+	boundedArray(save.weeklyActions, "save.weeklyActions", CAMPAIGN.actionPointsPerWeek);
+	history.forEach((report, index) => {
+		const path = `save.history[${index}]`;
+		boundedArray(fields(report, path).actionsTaken, `${path}.actionsTaken`, CAMPAIGN.actionPointsPerWeek);
+	});
+	const weeks = list(save.history, "save.history", CAMPAIGN.weeks, (report, path): LoggedCommand[] => [
+		...acts(
+			list(fields(report, path).actionsTaken, `${path}.actionsTaken`, CAMPAIGN.actionPointsPerWeek, readAction),
+			`${path}.actionsTaken`,
+		),
 		{ command: { type: "endWeek" }, path },
 	]);
 	const log = weeks.flatMap((week, index): LoggedCommand[] =>
@@ -63,7 +77,13 @@ function readLog(save: Fields): LoggedCommand[] {
 			: week,
 	);
 	if (phase !== "planning") return log;
-	return [...log, ...acts(list(save.weeklyActions, "save.weeklyActions", readAction), "save.weeklyActions")];
+	return [
+		...log,
+		...acts(
+			list(save.weeklyActions, "save.weeklyActions", CAMPAIGN.actionPointsPerWeek, readAction),
+			"save.weeklyActions",
+		),
+	];
 }
 
 function refusal(state: GameState, command: Command): string {
@@ -89,10 +109,13 @@ function match(expected: unknown, actual: unknown, path: string): void {
 		expected.forEach((item, index) => match(item, actual[index], `${path}[${index}]`));
 	} else if (typeof expected === "object" && expected !== null) {
 		const record = fields(actual, path);
-		for (const key of Object.keys(record)) ensure(key in expected, `${path}.${key}`, "is not part of a save");
-		for (const [key, value] of Object.entries(expected)) match(value, record[key], `${path}.${key}`);
+		for (const key of Object.keys(record)) ensure(Object.hasOwn(expected, key), `${path}.${key}`, "is not part of a save");
+		for (const [key, value] of Object.entries(expected)) {
+			ensure(Object.hasOwn(record, key), `${path}.${key}`, "is missing from the save");
+			match(value, record[key], `${path}.${key}`);
+		}
 	} else {
-		ensure(actual === expected, path, `must be ${JSON.stringify(expected)} to match the replayed actions`);
+		ensure(Object.is(actual, expected), path, `must be ${JSON.stringify(expected)} to match the replayed actions`);
 	}
 }
 

@@ -132,10 +132,31 @@ describe("parseSave rejects", () => {
 		["no treatment point while history records one", WEEK_3_ONE_ACTION, everywhere((s) => Object.assign(s.districts.harbor, { treatmentPointBuilt: false, newTreatmentCapacity: 0 })), /^save\.districts\.harbor\.newTreatmentCapacity must be 6/],
 		["no co-design while history records one", WEEK_3_ONE_ACTION, everywhere((s) => Object.assign(s.districts.market, { coDesignDone: false, coDesignBonusPending: false })), /^save\.districts\.market\.coDesignDone must be true/],
 		["a second treatment point in one district", WEEK_3_ONE_ACTION, (s) => (s.weeklyActions[0] = { kind: "treatmentPoint", district: "harbor" }), /^save\.weeklyActions\[0\] cannot be replayed: Harbor already has a new treatment point\.$/],
-		["a week with more actions than AP", WEEK_2_REPORT, (s) => s.history[0]!.actionsTaken.push({ kind: "repairWater", district: "ridge" }), /^save\.history\[0\]\.actionsTaken\[2\] cannot be replayed: No actions remaining this week\.$/],
-		["a report after the campaign ended", RESULTS, (s) => s.history.push(structuredClone(s.history[0]!)), /^save\.history\[8\]\.actionsTaken\[0\] cannot be replayed: The campaign is over\.$/],
+		["a week with more actions than AP", WEEK_2_REPORT, (s) => s.history[0]!.actionsTaken.push({ kind: "repairWater", district: "ridge" }), /^save\.history\[0\]\.actionsTaken length must not exceed 2$/],
+		["a report with more weekly actions than AP", WEEK_2_REPORT, (s) => s.weeklyActions.push({ kind: "repairWater", district: "ridge" }), /^save\.weeklyActions length must not exceed 2$/],
+		["a report after the campaign ended", RESULTS, (s) => s.history.push(structuredClone(s.history[0]!)), /^save\.history length must not exceed 8$/],
 	])("%s", (_, state, change, error) => {
 		expect(rejection(tamper(state, change))).toMatch(error);
+	});
+
+	it("rejects 10,000 reports in under 50 ms", () => {
+		const save = { ...createInitialState(), history: Array.from({ length: 10_000 }, () => ({ actionsTaken: [] })) };
+		const raw = JSON.stringify(save);
+		const start = performance.now();
+		const error = rejection(raw);
+		const elapsed = performance.now() - start;
+		expect(error).toBe("save.history length must not exceed 8");
+		expect(elapsed).toBeLessThan(50);
+	});
+
+	it.each(["__proto__", "constructor", "toString"])("rejects an own %s key from JSON", (key) => {
+		const raw = `${JSON.stringify(createInitialState()).slice(0, -1)},"${key}":true}`;
+		expect(rejection(raw)).toBe(`save.${key} is not part of a save`);
+	});
+
+	it("rejects a raw JSON negative zero", () => {
+		const raw = JSON.stringify(createInitialState()).replace('"cumulativeUntreated":0', '"cumulativeUntreated":-0');
+		expect(rejection(raw)).toBe("save.cumulativeUntreated must be 0 to match the replayed actions");
 	});
 });
 
