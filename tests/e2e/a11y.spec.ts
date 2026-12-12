@@ -218,14 +218,34 @@ test.describe("with reduced motion", () => {
 	test.use({ reducedMotion: "reduce" });
 
 	test("nothing animates through a week and the map draws no frames while idle", async ({ page }) => {
+		await page.addInitScript(() => {
+			let writes = 0;
+			Object.defineProperty(window, "canvasWrites", { get: () => writes });
+			const context = CanvasRenderingContext2D.prototype;
+			const pixelWrites = ["clearRect", "fillRect", "strokeRect", "fill", "stroke", "drawImage", "fillText", "strokeText", "putImageData"];
+			for (const method of pixelWrites) {
+				const original: unknown = Reflect.get(context, method);
+				if (typeof original !== "function") throw new Error(`CanvasRenderingContext2D has no ${method}`);
+				Reflect.set(context, method, function (this: CanvasRenderingContext2D, ...args: unknown[]) {
+					writes += 1;
+					return original.apply(this, args);
+				});
+			}
+		});
+
 		await startCampaign(page);
 		for (const command of WEEK_ONE) {
 			await play(page, command);
 			expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 		}
+		// The last click's layout change reaches the map in the next rendering update, so idle starts two frames later.
+		await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 		const map = page.getByRole("img", { name: /^Town map/ });
 		const frame = await map.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+		const writes = await page.evaluate(() => Number(Reflect.get(window, "canvasWrites")));
+		expect(writes).toBeGreaterThan(0);
 		await page.waitForTimeout(500);
+		expect(await page.evaluate(() => Number(Reflect.get(window, "canvasWrites")))).toBe(writes);
 		expect(await map.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())).toBe(frame);
 		expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 	});
