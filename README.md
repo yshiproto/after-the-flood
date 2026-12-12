@@ -42,7 +42,7 @@ npx playwright install chromium firefox webkit
 npm run e2e
 ```
 
-Locally, the `chromium` project uses your installed Google Chrome, and Playwright starts the dev server on port 5179. To run one project, add `-- --project=chromium`. To run on another port, for example when a second checkout is already running the tests, set `PW_PORT`:
+Locally, the `chromium` project uses your installed Google Chrome, and Playwright starts the dev server on port 5179. Each test, including its hooks and browser setup, has a global timeout of 60 s, set in `playwright.config.ts`. To run one project, add `-- --project=chromium`. To run on another port, for example when a second checkout is already running the tests, set `PW_PORT`:
 
 ```sh
 PW_PORT=5180 npm run e2e
