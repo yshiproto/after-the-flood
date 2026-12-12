@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
+import { getLastSaveMs } from "../app/useGame";
 import { DISTRICT_IDS } from "../game/config";
 import type { DistrictId, GameState } from "../game/types";
 import type { Point } from "../graphics/isometric";
@@ -9,6 +10,7 @@ export type AtfDebug = Readonly<{
 	state: GameState;
 	selected: DistrictId;
 	firstDrawMs: number | null;
+	lastSaveMs: number | null;
 	redraw: (draws: number) => number;
 	tileCenter: (column: number, row: number) => Point | null;
 }>;
@@ -44,6 +46,9 @@ export function DebugPanel({ state, selected, map }: Props) {
 			selected,
 			get firstDrawMs() {
 				return map.current?.firstDrawMs() ?? null;
+			},
+			get lastSaveMs() {
+				return getLastSaveMs();
 			},
 			redraw: (draws: number) => map.current?.redraw(draws) ?? NaN,
 			tileCenter: (column: number, row: number) => map.current?.tileCenterInViewport(column, row) ?? null,

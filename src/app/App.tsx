@@ -9,6 +9,7 @@ import { EventLog } from "../components/EventLog";
 import { GameMap, type MapHandle } from "../components/GameMap";
 import { HelpModal } from "../components/HelpModal";
 import { ModelExplainer } from "../components/ModelExplainer";
+import { LoadErrorNotice } from "../components/LoadErrorNotice";
 import { OverlayOpener, type OverlayKind, type OverlayProps } from "../components/Overlay";
 import { Results } from "../components/Results";
 import { Sources } from "../components/Sources";
@@ -18,6 +19,7 @@ import { Tutorial } from "../components/Tutorial";
 import { WeekReport } from "../components/WeekReport";
 import { mapDistricts } from "../game/config";
 import { OPENING } from "../game/narrative";
+import { isResumable } from "../game/storage";
 import type { DistrictId } from "../game/types";
 import { useGame } from "./useGame";
 import "../styles/tokens.css";
@@ -39,7 +41,7 @@ const OVERLAYS: Readonly<Record<OverlayKind, ComponentType<OverlayProps>>> = {
 };
 
 export function App() {
-	const { state, dispatch } = useGame();
+	const { state, dispatch, loadFailed } = useGame();
 	const [screen, setScreen] = useState<Screen>("title");
 	const [overlays, setOverlays] = useState<readonly ActiveOverlay[]>([]);
 	const [selected, setSelected] = useState<DistrictId>("harbor");
@@ -58,6 +60,21 @@ export function App() {
 	}, []);
 	const focusHelp = useCallback(() => helpButton.current, []);
 
+	const startCampaign = (opener: HTMLElement | null) => {
+		setScreen("game");
+		openOverlay("tutorial", opener);
+	};
+
+	const startNewCampaign = (opener: HTMLElement | null) => {
+		dispatch({ type: "reset" });
+		startCampaign(opener);
+	};
+
+	const continueCampaign = () => {
+		flushSync(() => setScreen("game"));
+		endWeekButton.current?.focus({ preventScroll: true });
+	};
+
 	const overlayLayer = overlays.map(({ kind, opener }) => {
 		const Content = OVERLAYS[kind];
 		return (
@@ -74,12 +91,14 @@ export function App() {
 		return (
 			<OverlayOpener value={openOverlay}>
 				<TitleScreen
-					onPlay={(opener) => {
-						dispatch({ type: "reset" });
-						setScreen("game");
-						openOverlay("tutorial", opener);
-					}}
+					resumable={isResumable(state)}
+					onPlay={startCampaign}
+					onContinue={continueCampaign}
+					onNewCampaign={startNewCampaign}
 				/>
+				{loadFailed && (
+					<LoadErrorNotice onNewGame={() => startNewCampaign(null)} />
+				)}
 				{overlayLayer}
 			</OverlayOpener>
 		);

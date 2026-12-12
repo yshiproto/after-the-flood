@@ -41,7 +41,9 @@ export async function play(page: Page, command: Command) {
 			await expect(report).toBeHidden();
 			return;
 		case "undo":
+			await page.getByRole("button", { name: "Undo Last Action" }).click();
+			return;
 		case "reset":
-			throw new Error(`The HUD has no ${command.type} control yet`);
+			throw new Error("reset needs its confirmation dialog");
 	}
 }

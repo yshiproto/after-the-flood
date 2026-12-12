@@ -278,6 +278,7 @@ button {
 
 .primary,
 .action-apply,
+.campaign-button,
 .end-week-button,
 .dialog-actions button {
 	padding: var(--space-2) var(--space-4);
@@ -298,6 +299,7 @@ button {
 
 .primary:focus-visible,
 .action-apply:focus-visible,
+.campaign-button:focus-visible,
 .end-week-button:focus-visible,
 .dialog-actions button:focus-visible,
 .results h2:focus-visible {
@@ -455,6 +457,23 @@ button {
 
 .actions-remaining {
 	font-weight: 600;
+}
+
+.campaign-controls {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	margin-right: auto;
+}
+
+.campaign-button[aria-disabled="true"] {
+	border-color: var(--color-border);
+	color: var(--color-ink-muted);
+	cursor: not-allowed;
+}
+
+.campaign-reason {
+	color: var(--color-ink-muted);
 }
 
 .confirm-dialog,
