@@ -46,15 +46,6 @@
 	padding: var(--space-1) var(--space-3);
 }
 
-.title-actions button:focus-visible,
-.help-button:focus-visible,
-.help-links button:focus-visible,
-.link-button:focus-visible,
-.sources-content a:focus-visible {
-	outline: none;
-	box-shadow: var(--focus-ring);
-}
-
 .overlay {
 	border: none;
 	border-radius: var(--radius-large);
@@ -122,9 +113,9 @@
 
 .overlay.sources-screen[open] {
 	display: block;
-	width: 100vw;
+	width: 100%;
 	max-width: none;
-	height: 100vh;
+	height: 100%;
 	max-height: none;
 	margin: 0;
 	padding: 0;
