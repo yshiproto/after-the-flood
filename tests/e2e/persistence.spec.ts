@@ -8,6 +8,9 @@ import { continueCampaign, skipTutorial, startCampaign } from "./start";
 
 const ROUTE = readRoute("reference");
 
+// Under parallel load, Firefox ran the route-replay and bad-save reload tests in 2.3 to 32.9 s against the 30 s default.
+const REPLAY_TEST_TIMEOUT_MS = 60_000;
+
 const replay = (commands: readonly Command[]) => commands.reduce(step, createInitialState());
 
 const reportDialog = (page: Page) => page.getByRole("dialog", { name: /Week \d+ report/ });
@@ -52,6 +55,7 @@ test.beforeEach(async ({ page }) => {
 test("reload in Week 3 after one action, then Continue campaign, resumes Week 3 with 1 AP and the same credits", async ({
 	page,
 }) => {
+	test.setTimeout(REPLAY_TEST_TIMEOUT_MS);
 	for (const command of WEEK_3_ONE_ACTION) await play(page, command);
 	const before = await gameState(page);
 	expect(before).toEqual(replay(WEEK_3_ONE_ACTION));
@@ -71,6 +75,7 @@ test("reload in Week 3 after one action, then Continue campaign, resumes Week 3 
 test("New campaign asks first, cancel keeps the save, and confirm wipes the save and starts Week 1", async ({
 	page,
 }) => {
+	test.setTimeout(REPLAY_TEST_TIMEOUT_MS);
 	for (const command of WEEK_3_ONE_ACTION) await play(page, command);
 	const saved = await savedGame(page);
 	await page.reload();
@@ -94,6 +99,7 @@ test("New campaign asks first, cancel keeps the save, and confirm wipes the save
 });
 
 test("reload with the Week 2 report open restores the report, and Continue matches an unbroken run", async ({ page }) => {
+	test.setTimeout(REPLAY_TEST_TIMEOUT_MS);
 	await playUntil(page, WEEK_2_REPORT);
 	await page.reload();
 	await continueCampaign(page);
@@ -103,6 +109,7 @@ test("reload with the Week 2 report open restores the report, and Continue match
 });
 
 test("reload on Results restores identical Results", async ({ page }) => {
+	test.setTimeout(REPLAY_TEST_TIMEOUT_MS);
 	await playUntil(page, ROUTE.length);
 	const results = page.getByRole("main");
 	await expect(results.getByRole("heading", { level: 2 })).toHaveText("Equitable Recovery");
@@ -120,6 +127,7 @@ for (const { name, save } of [
 	{ name: "an undo snapshot that rewrites the Week 1 report", save: JSON.stringify(REWRITTEN_UNDO) },
 ]) {
 	test(`a save with ${name} shows the load notice, and New game starts Week 1`, async ({ page }) => {
+		test.setTimeout(REPLAY_TEST_TIMEOUT_MS);
 		const errors: Error[] = [];
 		page.on("pageerror", (error) => errors.push(error));
 		await reloadWithSave(page, save);
