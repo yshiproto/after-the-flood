@@ -1,0 +1,21 @@
+[
+	{"type":"act","kind":"coDesign","district":"harbor"},
+	{"type":"act","kind":"improveSanitation","district":"harbor"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"act","kind":"improveSanitation","district":"harbor"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"},
+	{"type":"endWeek"},
+	{"type":"continue"}
+]
