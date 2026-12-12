@@ -513,7 +513,8 @@ type Snapshot = Omit<GameState, "undoStack">;
 - [ ] Probe. Build both sides, then load each preview five times, alternating, with CPU throttling at 4x and the Fast 4G network profile.
 - [ ] Baseline. Record the trunk bytes and median load time first.
 - [ ] Rule. Fail when the head's median load exceeds 2000 ms, or any request fails on either side.
-- [ ] Amendment after the first run. Drop the two relative terms. ATF-7 changes no application code, so trunk's and head's bundles are byte-identical, proven by `cmp`. A size ratio and a load delta then compare the app with itself and can only catch a wrong asset path, which Lane 1 and the failed-request count already cover. The absolute 2000 ms budget is the term that measures the deployed page.
+
+Amendment after the first run, recorded here so the box list stays machine-checkable. ATF-7 changes no application code, so trunk's and head's bundles are byte-identical, proven by `cmp`. A size ratio and a load delta then compare the app with itself and can only catch a wrong asset path, which Lane 1 and the failed-request count already cover. The absolute 2000 ms budget is the term that measures the deployed page, so the two relative terms were dropped from the rule above.
 
 **Review gate.** The operator reviews before merge.
 
