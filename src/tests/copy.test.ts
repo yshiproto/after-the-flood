@@ -1,12 +1,12 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ACTION_EXPLANATIONS } from "../content/copy";
 
-const BANNED_TERMS: readonly string[] = [
+const BANNED_STEMS: readonly string[] = [
 	"dirty",
-	"bad neighborhood",
-	"bad neighbourhood",
-	"bad district",
 	"buy trust",
 	"buy their trust",
 	"buys trust",
@@ -38,28 +38,60 @@ const BANNED_TERMS: readonly string[] = [
 	"punish",
 ];
 
-const escape = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const PATTERNS = BANNED_TERMS.map((term) => ({ term, pattern: new RegExp(`\\b${escape(term)}`, "i") }));
+const BANNED_WORDS: readonly string[] = ["bad"];
 
-const findBannedTerms = (text: string) => PATTERNS.filter(({ pattern }) => pattern.test(text)).map(({ term }) => term);
+const escape = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const phrase = (term: string) => term.split(" ").map(escape).join("\\s+");
+const PATTERNS = [
+	...BANNED_STEMS.map((term) => ({ term, pattern: new RegExp(`\\b${phrase(term)}`, "i") })),
+	...BANNED_WORDS.map((term) => ({ term, pattern: new RegExp(`\\b${phrase(term)}\\b`, "i") })),
+];
+const BANNED_TERMS = PATTERNS.map(({ term }) => term);
+
+const JSX_SPACE = /\{\s*(["'`])\s+\1\s*\}/g;
+
+const findBannedTerms = (text: string) => {
+	const prose = text.replace(JSX_SPACE, " ");
+	return PATTERNS.filter(({ pattern }) => pattern.test(prose)).map(({ term }) => term);
+};
+
+const scanFile = (url: URL) => findBannedTerms(readFileSync(url, "utf8"));
 
 const dir = (path: string) => new URL(`../${path}/`, import.meta.url);
 const COPY_FILES = [
 	...readdirSync(dir("content")).map((name) => new URL(name, dir("content"))),
 	...readdirSync(dir("components")).map((name) => new URL(name, dir("components"))),
 	new URL("../game/narrative.ts", import.meta.url),
+	new URL("../game/actions.ts", import.meta.url),
 ];
+
+const plantedFile = (term: string) => {
+	const words = term.toUpperCase().split(" ");
+	const jsx = `export const Planted = () => (\n\t<p>\n\t\tThis line plants ${words.join('{" "}\n\t\t')} on purpose.\n\t</p>\n);\n`;
+	const path = join(mkdtempSync(join(tmpdir(), "copy-test-")), "Planted.tsx");
+	writeFileSync(path, jsx);
+	return pathToFileURL(path);
+};
 
 describe("copy ethics", () => {
 	it.each(COPY_FILES.map((url) => [url.pathname.split("/src/")[1], url] as const))(
 		"src/%s uses no banned term",
 		(_, url) => {
-			expect(findBannedTerms(readFileSync(url, "utf8"))).toEqual([]);
+			expect(scanFile(url)).toEqual([]);
 		},
 	);
 
-	it.each(BANNED_TERMS)("fails on a planted %s", (term) => {
-		expect(findBannedTerms(`This line plants ${term.toUpperCase()} on purpose.`)).toContain(term);
+	it.each(BANNED_TERMS)("fails the file scan on a planted %s in JSX text", (term) => {
+		expect(scanFile(plantedFile(term))).toContain(term);
+	});
+
+	it("matches a banned phrase split by any whitespace", () => {
+		expect(findBannedTerms("They would buy\n\t\ttheir   trust.")).toContain("buy their trust");
+	});
+
+	it("bans 'bad' as a word without flagging words that only start with it", () => {
+		expect(findBannedTerms("a bad district")).toContain("bad");
+		expect(findBannedTerms("a status badge")).toEqual([]);
 	});
 
 	it("describes co-design residents as collaborators with expertise", () => {
