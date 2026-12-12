@@ -53,3 +53,4 @@ ts	phase	decision	why	evidence	result
 2026-12-12T01:38:37Z	atf-6	restacked ATF-6 onto final ATF-5 (6ba942f to ec5689a) and pushed; verifier rerunning gates, the four fixes, and lanes 1, 4, 5, 8	ATF-5 closed at f978441, so this is ATF-6's verdict head	ec5689a, agent://Atf6Verify2	running
 2026-12-12T01:49:48Z	atf-6	clean verdict at ec5689a; media and 47 s video posted	verifier passed gates, four fixes, lanes 1, 4, 5, 8	PR #6 comment, agent://Atf6Verify2	awaiting operator review
 2026-12-12T01:49:48Z	atf-5	review media and 33 s video posted	gate 4 step requires operator review with media	~/pstack-scratch/after-the-flood/media/atf-5-review*	posted
+2026-12-12T02:14:04Z	housekeeping	moved all program artifacts into the project: PLAN.md paths rewritten, decision-log/ with trails, tools/ with the number checks, receipts collector; committed as b759c2f and pushed	operator wants everything under anth265	commit b759c2f, decision-log/README.md	done
