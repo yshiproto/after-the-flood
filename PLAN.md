@@ -503,7 +503,7 @@ type Snapshot = Omit<GameState, "undoStack">;
 - [ ] Lane 5. Push the head and read the workflow run with `gh run list --branch <head-branch>`. Save `workflow-run.txt`. Pass when the pull request job passes and no deploy job ran.
 - [ ] Lane 6. Read `README.md`, `LICENSE`, and the Sources screen together. Save `attribution.png`. Pass when the license, the asset list, the implemented and deferred feature list, and the disclaimer agree.
 - [ ] Lane 7. Run `npx tsx scripts/record-demo.ts`, then `ffprobe media/demo.mp4`. Save `demo-frame.png`. Pass when the duration is between 60 and 90 seconds, captions appear in the frame, and the run shows a delivery and a repair.
-- [ ] Lane 8. Open Sources from the title and from Results on the production build. Save `sources-prod.png`. Pass when both open and every reference link returns HTTP 200 by `curl -sIL`.
+- [ ] Lane 8. Open Sources from the title and from Results on the production build. Save `sources-prod.png`. Pass when both open, the references equal PRD section 12, and each link returns HTTP 200 by `curl -sIL`. The Farmer DOI is exempt by the root's countersign, because the publisher serves a bot challenge to every automated client and returns 403 with `cf-mitigated`. A real browser session must load it, which is the operator's check.
 - [ ] Lane 9. Record every network request through one full run on the production build. Save `requests.txt`. Pass when every request is same-origin.
 - [ ] Lane 10. Run `PLAYWRIGHT_BASE_URL=http://localhost:4173/after-the-flood/ npx playwright test --project=firefox --project=webkit` through `bash`. Save `cross-browser-prod.txt`. Pass when both projects pass.
 
@@ -512,7 +512,8 @@ type Snapshot = Omit<GameState, "undoStack">;
 - [ ] Metric. Gzipped bytes of the production JavaScript, and milliseconds from navigation start until Play is enabled under the DevTools Fast 4G profile, at trunk and at head. The deployed page is diff-added work with an absolute budget.
 - [ ] Probe. Build both sides, then load each preview five times, alternating, with CPU throttling at 4x and the Fast 4G network profile.
 - [ ] Baseline. Record the trunk bytes and median load time first.
-- [ ] Rule. Fail when the head's JavaScript grows by more than 5 KB gzipped, its median load exceeds trunk's by more than 100 ms, or its median load exceeds 2000 ms.
+- [ ] Rule. Fail when the head's median load exceeds 2000 ms, or any request fails on either side.
+- [ ] Amendment after the first run. Drop the two relative terms. ATF-7 changes no application code, so trunk's and head's bundles are byte-identical, proven by `cmp`. A size ratio and a load delta then compare the app with itself and can only catch a wrong asset path, which Lane 1 and the failed-request count already cover. The absolute 2000 ms budget is the term that measures the deployed page.
 
 **Review gate.** The operator reviews before merge.
 
