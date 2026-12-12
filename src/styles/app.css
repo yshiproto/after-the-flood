@@ -305,6 +305,11 @@ button {
 	box-shadow: var(--focus-ring);
 }
 
+.event-log:focus-visible {
+	outline: none;
+	box-shadow: var(--shadow-card), var(--focus-ring);
+}
+
 .action-panel {
 	display: grid;
 	gap: var(--space-2);

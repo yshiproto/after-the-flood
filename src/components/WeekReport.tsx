@@ -7,21 +7,35 @@ type Props = Readonly<{ report: Report; previous: Report | undefined; onContinue
 
 const FIRST_WEEK = "first week";
 
+const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex='-1'])";
+
 const signed = (change: number) => (change > 0 ? `+${change}` : change < 0 ? `−${-change}` : "0");
 
 const change = (now: number, before: number | undefined, unit = "") =>
 	before === undefined ? FIRST_WEEK : `${signed(now - before)}${unit}`;
 
 export function WeekReport({ report, previous, onContinue }: Props) {
+	const dialog = useRef<HTMLElement>(null);
 	const continueButton = useRef<HTMLButtonElement>(null);
 
 	useEffect(() => {
 		continueButton.current?.focus();
+		const keepTabInside = (event: KeyboardEvent) => {
+			if (event.key !== "Tab" || !dialog.current) return;
+			event.preventDefault();
+			const controls = [...dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+			const index = controls.findIndex((control) => control === document.activeElement);
+			const next = event.shiftKey ? (index <= 0 ? controls.length - 1 : index - 1) : (index + 1) % controls.length;
+			controls[next]?.focus();
+		};
+		document.addEventListener("keydown", keepTabInside);
+		return () => document.removeEventListener("keydown", keepTabInside);
 	}, []);
 
 	return (
 		<div className="modal-backdrop">
 			<section
+				ref={dialog}
 				className="week-report"
 				role="dialog"
 				aria-modal="true"

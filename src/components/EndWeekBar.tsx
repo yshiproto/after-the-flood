@@ -1,20 +1,23 @@
-import { useRef } from "react";
+import { useRef, type Ref } from "react";
 import type { GameState } from "../game/types";
 
-type Props = Readonly<{ state: GameState; onEndWeek: () => void }>;
+type Props = Readonly<{ state: GameState; onEndWeek: () => void; ref: Ref<HTMLButtonElement> }>;
 
-export function EndWeekBar({ state, onEndWeek }: Props) {
+export function EndWeekBar({ state, onEndWeek, ref }: Props) {
 	const confirm = useRef<HTMLDialogElement>(null);
+	const keepPlanning = useRef<HTMLButtonElement>(null);
 	const remaining = `Actions remaining: ${state.actionPoints}`;
+
+	const endWeek = () => {
+		if (state.actionPoints === 0) return onEndWeek();
+		confirm.current?.showModal();
+		keepPlanning.current?.focus();
+	};
 
 	return (
 		<footer className="end-week-bar">
 			<p className="actions-remaining">{remaining}</p>
-			<button
-				type="button"
-				className="end-week-button"
-				onClick={() => (state.actionPoints > 0 ? confirm.current?.showModal() : onEndWeek())}
-			>
+			<button ref={ref} type="button" className="end-week-button" onClick={endWeek}>
 				End Week
 			</button>
 			<dialog ref={confirm} className="confirm-dialog" aria-labelledby="end-week-confirm-heading">
@@ -22,7 +25,7 @@ export function EndWeekBar({ state, onEndWeek }: Props) {
 				<p>{remaining}</p>
 				<p>Unused actions do not carry over to next week.</p>
 				<form method="dialog" className="dialog-actions">
-					<button type="submit" value="cancel" autoFocus>
+					<button ref={keepPlanning} type="submit" value="cancel">
 						Keep planning
 					</button>
 					<button

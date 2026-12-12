@@ -54,16 +54,32 @@ type Props = Readonly<{
 	onApply: (kind: ActionKind) => void;
 }>;
 
-export function ActionCard({ kind, state, district, onApply }: Props) {
-	const spec = ACTIONS[kind];
-	const check = canApplyAction(state, { kind, district });
-	const preview = spec.apply(state, state.districts[district]);
+function Preview({ kind, state, district }: Omit<Props, "onApply">) {
+	const preview = ACTIONS[kind].apply(state, state.districts[district]);
 	const effects = EFFECT_LINES.map(({ read, describe }) => {
 		const change = read(preview, district) - read(state, district);
 		return change > 0 ? describe(change) : null;
 	}).filter((line) => line !== null);
 	const before = projectWeek(state).districtResults[district];
 	const after = projectWeek(preview).districtResults[district];
+	const name = state.districts[district].name;
+
+	return (
+		<>
+			<ul className="action-effects">
+				{effects.length > 0 ? effects.map((line) => <li key={line}>{line}</li>) : <li>No change for {name}</li>}
+			</ul>
+			<p className="action-projection">
+				{name} this week: {before.newCases} → {after.newCases} new, {before.untreated} → {after.untreated} untreated{" "}
+				<span className="estimate-label">fictional estimates</span>
+			</p>
+		</>
+	);
+}
+
+export function ActionCard({ kind, state, district, onApply }: Props) {
+	const spec = ACTIONS[kind];
+	const check = canApplyAction(state, { kind, district });
 	const name = state.districts[district].name;
 	const reasonId = `action-reason-${kind}`;
 	const label = ACTION_LABELS[kind];
@@ -78,14 +94,9 @@ export function ActionCard({ kind, state, district, onApply }: Props) {
 				<DurabilityIcon durability={spec.durability} />
 				{DURABILITY_LABELS[spec.durability]}
 			</p>
-			<ul className="action-effects">
-				{effects.length > 0 ? effects.map((line) => <li key={line}>{line}</li>) : <li>No change for {name}</li>}
-			</ul>
-			<p className="action-projection">
-				{name} this week: {before.newCases} → {after.newCases} new, {before.untreated} → {after.untreated} untreated{" "}
-				<span className="estimate-label">fictional estimates</span>
-			</p>
-			{!check.allowed && (
+			{check.allowed ? (
+				<Preview kind={kind} state={state} district={district} />
+			) : (
 				<p className="action-reason" id={reasonId}>
 					{check.reason}
 				</p>

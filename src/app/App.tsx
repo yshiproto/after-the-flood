@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ActionPanel } from "../components/ActionPanel";
 import { DebugPanel } from "../components/DebugPanel";
 import { DistrictPanel, hasClinic } from "../components/DistrictPanel";
@@ -22,14 +23,26 @@ export function App() {
 	const { state, dispatch } = useGame();
 	const [selected, setSelected] = useState<DistrictId>("harbor");
 	const map = useRef<MapHandle>(null);
+	const endWeekButton = useRef<HTMLButtonElement>(null);
 	const report = state.phase === "report" ? state.history.at(-1) : undefined;
+
+	const returnToPlanning = (command: "continue" | "reset") => {
+		flushSync(() => dispatch({ type: command }));
+		endWeekButton.current?.focus({ preventScroll: true });
+	};
 
 	return (
 		<>
 			<div className="app" inert={report !== undefined}>
 				<TopBar state={state} />
 				{state.phase === "results" ? (
-					<Results state={state} onReplay={() => dispatch({ type: "reset" })} />
+					<Results
+						state={state}
+						onReplay={() => {
+							returnToPlanning("reset");
+							window.scrollTo(0, 0);
+						}}
+					/>
 				) : (
 					<main className="game-layout">
 						<div className="map-column">
@@ -53,13 +66,15 @@ export function App() {
 					</main>
 				)}
 				{DEBUG && <DebugPanel state={state} selected={selected} map={map} />}
-				{state.phase === "planning" && <EndWeekBar state={state} onEndWeek={() => dispatch({ type: "endWeek" })} />}
+				{state.phase === "planning" && (
+					<EndWeekBar ref={endWeekButton} state={state} onEndWeek={() => dispatch({ type: "endWeek" })} />
+				)}
 			</div>
 			{report && (
 				<WeekReport
 					report={report}
 					previous={state.history.at(-2)}
-					onContinue={() => dispatch({ type: "continue" })}
+					onContinue={() => returnToPlanning("continue")}
 				/>
 			)}
 		</>

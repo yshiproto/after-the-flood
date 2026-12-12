@@ -18,7 +18,7 @@ export function EventLog({ state }: Props) {
 			? [{ week: state.week, title: `Week ${state.week}, in progress`, actions: state.weeklyActions }, ...finalized]
 			: finalized;
 	return (
-		<section className="event-log" aria-labelledby="event-log-heading">
+		<section className="event-log" aria-labelledby="event-log-heading" tabIndex={0}>
 			<h2 id="event-log-heading">Event log</h2>
 			<ol className="event-log-weeks">
 				{groups.map((group) => (
