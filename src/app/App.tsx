@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type ComponentType } from "react";
 import { flushSync } from "react-dom";
 import { ActionPanel } from "../components/ActionPanel";
 import { DebugPanel } from "../components/DebugPanel";
-import { DistrictPanel, hasClinic } from "../components/DistrictPanel";
+import { DistrictPanel } from "../components/DistrictPanel";
 import { DistrictTabs } from "../components/DistrictTabs";
 import { EndWeekBar } from "../components/EndWeekBar";
 import { EventLog } from "../components/EventLog";
@@ -18,6 +18,7 @@ import { TopBar } from "../components/TopBar";
 import { Tutorial } from "../components/Tutorial";
 import { WeekReport } from "../components/WeekReport";
 import { mapDistricts } from "../game/config";
+import { landmarksOf } from "../graphics/drawMap";
 import { OPENING } from "../game/narrative";
 import { isResumable } from "../game/storage";
 import type { DistrictId } from "../game/types";
@@ -123,7 +124,7 @@ export function App() {
 							<GameMap
 								ref={map}
 								selected={selected}
-								clinics={mapDistricts(state.districts, hasClinic)}
+								landmarks={mapDistricts(state.districts, landmarksOf)}
 								onSelect={setSelected}
 							/>
 							<EventLog state={state} />

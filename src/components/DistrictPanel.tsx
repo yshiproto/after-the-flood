@@ -1,11 +1,10 @@
 import { projectWeek } from "../game/simulation";
 import type { District, DistrictId, GameState } from "../game/types";
+import { landmarksOf } from "../graphics/drawMap";
 import { tabId } from "./DistrictTabs";
 import { ModelExplainerLink } from "./ModelExplainer";
 
 type Props = Readonly<{ state: GameState; selected: DistrictId; panelId: string }>;
-
-export const hasClinic = (district: District) => district.baseCareCapacity > 0 || district.treatmentPointBuilt;
 
 const SETTING: Readonly<Record<DistrictId, { label: string; place: string; clinic: string | null }>> = {
 	harbor: {
@@ -27,10 +26,18 @@ const SETTING: Readonly<Record<DistrictId, { label: string; place: string; clini
 
 const NO_CLINIC = "No clinic stands within its streets yet.";
 const TREATMENT_POINT = "A new treatment point now offers rehydration and referral here.";
+const REPAIRED_PUMP = "Its repaired pump and pipes now carry safe water.";
 
 function contextOf(district: District): string {
 	const { place, clinic } = SETTING[district.id];
-	return [place, clinic, hasClinic(district) ? null : NO_CLINIC, district.treatmentPointBuilt ? TREATMENT_POINT : null]
+	const landmarks = landmarksOf(district);
+	return [
+		place,
+		landmarks.pump === "repaired" ? REPAIRED_PUMP : null,
+		clinic,
+		landmarks.clinic ? null : NO_CLINIC,
+		district.treatmentPointBuilt ? TREATMENT_POINT : null,
+	]
 		.filter((sentence) => sentence !== null)
 		.join(" ");
 }

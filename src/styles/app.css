@@ -21,6 +21,12 @@ dd {
 	margin: 0;
 }
 
+:focus-visible {
+	outline: 2px solid transparent;
+	outline-offset: 2px;
+	box-shadow: var(--focus-ring);
+}
+
 .app {
 	display: flex;
 	flex-direction: column;
@@ -157,11 +163,6 @@ dd {
 	color: var(--color-surface);
 }
 
-.district-tab:focus-visible {
-	outline: none;
-	box-shadow: var(--focus-ring);
-}
-
 .district-panel {
 	display: flex;
 	flex-direction: column;
@@ -173,7 +174,6 @@ dd {
 }
 
 .district-panel:focus-visible {
-	outline: none;
 	box-shadow: var(--shadow-card), var(--focus-ring);
 }
 
@@ -297,18 +297,7 @@ button {
 	color: var(--color-surface);
 }
 
-.primary:focus-visible,
-.action-apply:focus-visible,
-.campaign-button:focus-visible,
-.end-week-button:focus-visible,
-.dialog-actions button:focus-visible,
-.results h2:focus-visible {
-	outline: none;
-	box-shadow: var(--focus-ring);
-}
-
 .event-log:focus-visible {
-	outline: none;
 	box-shadow: var(--shadow-card), var(--focus-ring);
 }
 
@@ -444,8 +433,6 @@ button {
 }
 
 .end-week-bar {
-	position: sticky;
-	bottom: 0;
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
@@ -638,6 +625,16 @@ button {
 	color: var(--color-warning);
 }
 
+.status-met::before {
+	content: "✓\00a0";
+	content: "✓\00a0" / "";
+}
+
+.status-missed::before {
+	content: "✗\00a0";
+	content: "✗\00a0" / "";
+}
+
 .estimate-note {
 	display: flex;
 	align-items: center;
@@ -657,6 +654,133 @@ button {
 	}
 
 	.map-frame {
-		height: clamp(360px, 60vh, 560px);
+		height: clamp(220px, 60vh, 560px);
+	}
+}
+
+@media (min-width: 900px) and (min-height: 500px) {
+	html {
+		scroll-padding-bottom: var(--end-week-bar-height);
+	}
+
+	.end-week-bar {
+		position: sticky;
+		bottom: 0;
+		height: var(--end-week-bar-height);
+		white-space: nowrap;
+	}
+}
+
+@media (min-width: 1200px) and (min-height: 700px) {
+	.app:has(.game-layout):not(:has(.debug-panel)) {
+		height: 100vh;
+	}
+
+	.top-bar {
+		padding-block: var(--space-1);
+	}
+
+	.game-layout {
+		grid-template-columns: minmax(0, 1fr) 784px;
+		align-items: stretch;
+		gap: var(--space-3);
+		min-height: 0;
+		padding: var(--space-3) var(--space-4);
+	}
+
+	.map-column {
+		position: static;
+		max-height: none;
+		min-height: 0;
+	}
+
+	.map-frame {
+		flex: 1 1 auto;
+		height: auto;
+		min-height: 200px;
+	}
+
+	.event-log {
+		flex: none;
+		min-height: 0;
+		height: 96px;
+	}
+
+	.side-panel {
+		display: grid;
+		grid-template-columns: 240px minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+		gap: var(--space-2) var(--space-3);
+		min-height: 0;
+	}
+
+	.district-tabs {
+		grid-area: 1 / 1;
+	}
+
+	.district-panel {
+		grid-area: 2 / 1;
+		min-height: 0;
+		padding: var(--space-3);
+		overflow-y: auto;
+	}
+
+	.action-panel {
+		grid-area: 1 / 2 / 3 / 3;
+		align-content: start;
+	}
+
+	.action-list {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.action-card {
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-content: start;
+		align-items: center;
+		gap: 2px var(--space-2);
+		padding: var(--space-2) 10px;
+		font-size: 13px;
+		line-height: 1.35;
+	}
+
+	.action-card > * {
+		grid-column: 1 / -1;
+	}
+
+	.action-card .durability {
+		grid-area: 2 / 1;
+	}
+
+	.action-card .action-apply {
+		grid-area: 2 / 2;
+		padding: var(--space-1) var(--space-3);
+	}
+
+	.action-card h3 {
+		font-size: 14px;
+	}
+}
+
+@media (min-width: 1200px) and (min-height: 700px) and (max-height: 879px) {
+	.action-explanation {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
+@media (forced-colors: active) {
+	.district-tab[aria-selected="true"] {
+		text-decoration: underline;
+	}
+
+	.action-card.is-disabled .action-apply,
+	.campaign-button[aria-disabled="true"] {
+		border-color: GrayText;
+		color: GrayText;
 	}
 }
