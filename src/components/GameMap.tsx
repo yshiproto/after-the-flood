@@ -5,8 +5,8 @@ import type { DistrictId } from "../game/types";
 import type { PumpState } from "../graphics/assets";
 import { clampCamera, fitCamera, panBy, zoomAround, type Camera } from "../graphics/camera";
 import { drawMapOverlay, drawStaticMap, type Landmarks, type MapView } from "../graphics/drawMap";
-import { GRID, districtOf, screenToTile, tileToScreen, type Point, type Tile, type TileHeights } from "../graphics/isometric";
-
+import { TOWN_GEOGRAPHY } from "../graphics/geography";
+import { GRID, districtOf, screenToTile, tileToScreen, type Point, type Tile } from "../graphics/isometric";
 export type MapHandle = Readonly<{
 	redraw: (draws: number) => number;
 	firstDrawMs: () => number | null;
@@ -18,7 +18,6 @@ export type MapHandle = Readonly<{
 type Props = Readonly<{
 	selected: DistrictId;
 	landmarks: Readonly<Record<DistrictId, Landmarks>>;
-	heights?: TileHeights;
 	onSelect: (district: DistrictId) => void;
 	ref?: Ref<MapHandle>;
 }>;
@@ -27,14 +26,13 @@ type Size = Readonly<{ width: number; height: number; dpr: number }>;
 type Cache = { canvas: HTMLCanvasElement; key: string; rebuilds: number };
 type Drag = { x: number; y: number; moved: boolean };
 
-const FLAT_HEIGHTS: TileHeights = Array(GRID.columns * GRID.rows).fill(0);
 const PUMP_TEXT: Readonly<Record<PumpState, string>> = {
 	damaged: "flood-damaged pump",
 	working: "working pump",
 	repaired: "repaired pump",
 };
 
-export function GameMap({ selected, landmarks, heights = FLAT_HEIGHTS, onSelect, ref }: Props) {
+export function GameMap({ selected, landmarks, onSelect, ref }: Props) {
 	const frameRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const cache = useRef<Cache | null>(null);
@@ -93,14 +91,14 @@ export function GameMap({ selected, landmarks, heights = FLAT_HEIGHTS, onSelect,
 			staticLayer.canvas.width = ctx.canvas.width;
 			staticLayer.canvas.height = ctx.canvas.height;
 			const offscreen = staticLayer.canvas.getContext("2d");
-			if (offscreen) drawStaticMap(offscreen, view, landmarks);
+			if (offscreen) drawStaticMap(offscreen, view, landmarks, TOWN_GEOGRAPHY);
 			staticLayer.key = key;
 			staticLayer.rebuilds++;
 		}
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 		ctx.drawImage(staticLayer.canvas, 0, 0);
-		drawMapOverlay(ctx, view, { selected, hovered });
+		drawMapOverlay(ctx, view, { selected, hovered }, TOWN_GEOGRAPHY);
 		return performance.now() - start;
 	};
 
@@ -123,7 +121,7 @@ export function GameMap({ selected, landmarks, heights = FLAT_HEIGHTS, onSelect,
 			const bounds = canvasRef.current?.getBoundingClientRect();
 			if (!bounds || !camera) return null;
 			const tile = { column, row };
-			const top = tileToScreen(tile, heights[row * GRID.columns + column] ?? 0, camera);
+			const top = tileToScreen(tile, TOWN_GEOGRAPHY.heights[row * GRID.columns + column] ?? 0, camera);
 			return { x: bounds.left + top.x, y: bounds.top + top.y + GRID.tileHeight * camera.zoom / 2 };
 		},
 	}));
@@ -131,11 +129,11 @@ export function GameMap({ selected, landmarks, heights = FLAT_HEIGHTS, onSelect,
 	const tileAt = (event: MouseEvent<HTMLCanvasElement>) => {
 		if (!camera) return null;
 		const bounds = event.currentTarget.getBoundingClientRect();
-		return screenToTile({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }, camera, heights);
+		return screenToTile({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }, camera, TOWN_GEOGRAPHY.heights);
 	};
 
 	const tooltip = hovered && camera
-		? tileToScreen(hovered, heights[hovered.row * GRID.columns + hovered.column] ?? 0, camera)
+		? tileToScreen(hovered, TOWN_GEOGRAPHY.heights[hovered.row * GRID.columns + hovered.column] ?? 0, camera)
 		: null;
 
 	return (
