@@ -528,6 +528,70 @@ type Snapshot = Omit<GameState, "undoStack">;
 - [ ] The root rebased the link onto its parent after the verdict, and `git patch-id` is unchanged.
 - [ ] The root appends ATF-7 to the stack on the ATF-6 branch, and the operator lands it bottom-up.
 
+## Build the immersive map and HUD (ATF-8)
+
+**Depends on.** ATF-7.
+
+**Files.**
+
+- [ ] Create `src/graphics/camera.ts`, `src/graphics/geography.ts`, and `src/graphics/residents.ts`.
+- [ ] Edit `src/graphics/isometric.ts`, `src/graphics/drawMap.ts`, and `src/graphics/assets.ts`.
+- [ ] Edit `src/components/GameMap.tsx`, `src/components/DebugPanel.tsx`, `src/components/ActionPanel.tsx`, `src/components/EventLog.tsx`, `src/app/App.tsx`, and `src/styles/app.css`.
+- [ ] Extend `src/tests/isometric.test.ts`; add geography, residents, and immersive e2e tests. Edit old e2e tests only where the layout changes.
+
+**Build.**
+
+- [ ] Unit 1. Add a camera fitted to the viewport with clamped pan and zoom up to 2.5. Project and hit-test tiles with explicit heights. Cache static drawing offscreen. Add wheel, drag, arrow-key, and keyboard zoom controls, plus read-only camera, `redraw(n)`, and `staticRebuilds()` hooks at `?debug=1`. Gate with `npx vitest run isometric` and browser pan and zoom.
+- [ ] Unit 2. Replace `STREETS` and scattered props with a seeded `Geography` of parcels, buildings, props, heights, seafront, and floodplain. Keep pumps at (2,8), (8,8), and (13,7). Harbor sits low and wet; Ridge rises above it. Gate with `npx playwright test reference-route --project=chromium` and neighborhood screenshots.
+- [ ] Unit 3. Draw original buildings with walls, roofs, windows, doors, awnings, and readable signage. Cache props and buildings. Gate with a frame median under 8 ms at device pixel ratio 2 and no static rebuild during hover or selection.
+- [ ] Unit 4. Derive residents with queue length `2 + round((100 - permanentWater) / 12)`. Show standing and walking residents, Harbor's damaged pump with sandbags, and standing water that recedes after repair. Under reduced motion nothing animates. Gate with an e2e repair test and zero document animations.
+- [ ] Unit 5. Replace the permanent action grid with a tray closed on first visit, opened by Actions or `A`. Preserve six actions, costs, durability, disabled reasons, and projections. Show one district banner and two name-only pins. Collapse the event log. Keep district figures keyboard-reachable. Gate with coverage at most 25.0%, free town rectangle at least 45%, and no text under 12 px.
+- [ ] Keep rules in read-only `src/game/`. Use original art, show infrastructure damage rather than harm to residents, and label case numbers "fictional estimates."
+
+**You see.**
+
+- [ ] At 1280 by 720 the town fills the screen. Harbor is visibly wet and damaged, Ridge sits higher, residents stand and walk near pumps, and repair changes the pump and water. The HUD stays at the edges until Actions opens.
+
+**Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
+
+- [ ] Run `npx vitest run isometric` with 192 tile round trips at zoom 1 and 2, offsets, and nonzero heights.
+- [ ] Run `npm test -- geography residents`; two geography builds match exactly and queue length follows permanent water.
+- [ ] Run `npx playwright test reference-route --project=chromium` and `npx playwright test immersive --project=chromium` at the unit gates, then `npx playwright test` on the final head.
+- [ ] Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run replay -- routes/reference.json` before reporting.
+
+**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `task (anthropic/claude-sonnet-5-5:high)` at the PR head, per the boot recipe.
+
+- [ ] Lane 1. Compare old and new 1280 by 720 planning screens and select Harbor. Save `atf-8-review-start-1280.png`. Pass when the new town is full-bleed and the Harbor panel retains its original figures.
+- [ ] Lane 2. Repair Harbor and add a treatment point. Save `atf-8-review-harbor-repair.png`. Pass when the pump changes, water recedes, the queue shrinks, and panel and text alternative agree.
+- [ ] Lane 3. Zoom, drag, reset the camera, and click district tiles. Save `atf-8-review-camera.png`. Pass when picking still selects the correct district.
+- [ ] Lane 4. Use only the keyboard to change districts, open Actions, take two actions, end the week, continue, and reach Results. Save `atf-8-review-keyboard.png`. Pass when every control has a focus ring and the route completes.
+- [ ] Lane 5. Resize to 1024 by 768 and open and close the tray. Save `atf-8-review-1024.png`. Pass when no horizontal overflow occurs and Ridge stays selected.
+- [ ] Lane 6. Toggle the tray at 1280 by 720. Save `atf-8-review-tray-open.png` and `atf-8-review-tray-closed.png`. Pass when the six cards remain usable and closed mode reveals the town.
+- [ ] Lane 7. Play a week under reduced motion. Save `atf-8-review-reduced-motion.png`. Pass when `document.getAnimations()` stays empty, residents remain visible, and idle draws stop.
+- [ ] Lane 8. Inspect a grayscale town, cards, and report. Save `atf-8-review-grayscale.png`. Pass when damage, durability, and target status read without color.
+- [ ] Lane 9. Run axe on planning with the tray closed and open. Save `atf-8-review-axe.png`. Pass when neither state has serious or critical violations.
+- [ ] Lane 10. Select all districts and read landmarks, debug state, and console. Save `atf-8-review-landmarks.png`. Pass when pump sites stay fixed, labels match selection, and the console is clean.
+
+**Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
+
+- [ ] Metric. Median animated frame at 1280 by 720 and device pixel ratio 2, HUD coverage, largest free rectangle, minimum text size, and static rebuilds through one week.
+- [ ] Probe. Interleave head and `origin/atf-7-publish` redraws at `?debug=1`. Measure HUD coverage by the prototype method, union of viewport-clipped painted non-map boxes on a one-pixel mask, and find the largest free rectangle inside the canvas.
+- [ ] Baseline. Record the prototype hybrid's 43.5% coverage and 25.1% free rectangle, and measure the ATF-7 draw cost.
+- [ ] Rule. Fail above 8 ms median, above 25.0% HUD coverage, below 45% free rectangle, below 12 px text, or above the ATF-6 draw regression limit of 2 ms or 6 ms.
+
+**Review gate.** The operator reviews before merge.
+
+- [ ] Copy start, Harbor repair, 1024 by 768, tray open and closed, reduced-motion, and grayscale screenshots to `decision-log/media/` with the `atf-8-review-` prefix.
+- [ ] Record a short video of town repair and the keyboard action path, and present the screenshots and video to the operator.
+- [ ] Stop at code-ready and wait for the operator's review.
+
+**Merge.**
+
+- [ ] Root's clean verdict at the exact head SHA.
+- [ ] Bugbot triage done, or recorded as not installed.
+- [ ] The root checks patch-id after any rebase onto ATF-7.
+- [ ] The operator lands ATF-8 after ATF-7; this owner never merges or deploys.
+
 ## Close the program
 
 - [ ] Every box above is checked with its evidence.
