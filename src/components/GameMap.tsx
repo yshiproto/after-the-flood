@@ -1,7 +1,8 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type MouseEvent, type Ref } from "react";
-import { DISTRICT_START } from "../game/config";
+import { DISTRICT_IDS, DISTRICT_START } from "../game/config";
 import type { DistrictId } from "../game/types";
-import { drawMap, fitMap, type MapView } from "../graphics/drawMap";
+import type { PumpState } from "../graphics/assets";
+import { drawMap, fitMap, type Landmarks, type MapView } from "../graphics/drawMap";
 import { districtOf, tileCenter, toTile, type Point, type Tile } from "../graphics/isometric";
 
 export type MapHandle = Readonly<{
@@ -12,14 +13,20 @@ export type MapHandle = Readonly<{
 
 type Props = Readonly<{
 	selected: DistrictId;
-	clinics: Readonly<Record<DistrictId, boolean>>;
+	landmarks: Readonly<Record<DistrictId, Landmarks>>;
 	onSelect: (district: DistrictId) => void;
 	ref?: Ref<MapHandle>;
 }>;
 
 type Size = Readonly<{ width: number; height: number; dpr: number }>;
 
-export function GameMap({ selected, clinics, onSelect, ref }: Props) {
+const PUMP_TEXT: Readonly<Record<PumpState, string>> = {
+	damaged: "flood-damaged pump",
+	working: "working pump",
+	repaired: "repaired pump",
+};
+
+export function GameMap({ selected, landmarks, onSelect, ref }: Props) {
 	const frameRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const firstDrawRef = useRef<number | null>(null);
@@ -57,7 +64,7 @@ export function GameMap({ selected, clinics, onSelect, ref }: Props) {
 		const ctx = canvasRef.current?.getContext("2d");
 		if (!ctx || !view) return null;
 		const start = performance.now();
-		drawMap(ctx, view, { selected, hovered, clinics });
+		drawMap(ctx, view, { selected, hovered, landmarks });
 		return performance.now() - start;
 	};
 
@@ -99,7 +106,13 @@ export function GameMap({ selected, clinics, onSelect, ref }: Props) {
 				height={size ? Math.round(size.height * size.dpr) : 0}
 				style={size ? { width: size.width, height: size.height } : undefined}
 				role="img"
-				aria-label={`Town map of Harbor, Market, and Ridge. ${DISTRICT_START[selected].name} is selected.`}
+				aria-label={[
+					`Town map of Harbor, Market, and Ridge. ${DISTRICT_START[selected].name} is selected.`,
+					...DISTRICT_IDS.map(
+						(id) =>
+							`${DISTRICT_START[id].name}: ${PUMP_TEXT[landmarks[id].pump]}, ${landmarks[id].clinic ? "clinic" : "no clinic"}.`,
+					),
+				].join(" ")}
 				onPointerMove={(event) => {
 					const tile = tileAt(event);
 					setHovered((prev) => (prev?.column === tile?.column && prev?.row === tile?.row ? prev : tile));

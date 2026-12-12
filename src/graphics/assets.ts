@@ -1,7 +1,8 @@
 import type { DistrictId } from "../game/types";
 import type { Point } from "./isometric";
 
-export type PropKind = "house" | "clinic" | "sanitation" | "pump";
+export type Sprite = (ctx: CanvasRenderingContext2D, at: Point) => void;
+export type PumpState = "damaged" | "working" | "repaired";
 
 export const PALETTE = {
 	ground: {
@@ -115,18 +116,36 @@ function sanitation(ctx: CanvasRenderingContext2D, at: Point) {
 	ctx.stroke();
 }
 
-function pump(ctx: CanvasRenderingContext2D, at: Point) {
+function diamond(ctx: CanvasRenderingContext2D, at: Point, halfWidth: number, fill: string, stroke?: string) {
 	polygon(
 		ctx,
 		[
-			{ x: at.x - 8, y: at.y },
-			{ x: at.x, y: at.y + 4 },
-			{ x: at.x + 8, y: at.y },
-			{ x: at.x, y: at.y - 4 },
+			{ x: at.x - halfWidth, y: at.y },
+			{ x: at.x, y: at.y + halfWidth / 2 },
+			{ x: at.x + halfWidth, y: at.y },
+			{ x: at.x, y: at.y - halfWidth / 2 },
 		],
-		"#9aa3a6",
-		INK,
+		fill,
+		stroke,
 	);
+}
+
+function waterDrop(ctx: CanvasRenderingContext2D, tip: Point, radius: number) {
+	ctx.beginPath();
+	ctx.moveTo(tip.x, tip.y);
+	ctx.quadraticCurveTo(tip.x + radius * 1.2, tip.y + radius * 1.4, tip.x + radius, tip.y + radius * 2);
+	ctx.arc(tip.x, tip.y + radius * 2, radius, 0, Math.PI);
+	ctx.quadraticCurveTo(tip.x - radius * 1.2, tip.y + radius * 1.4, tip.x, tip.y);
+	ctx.closePath();
+	ctx.fillStyle = "#2f80c9";
+	ctx.fill();
+	ctx.strokeStyle = "#eaf4fb";
+	ctx.lineWidth = 1.5;
+	ctx.stroke();
+}
+
+function pumpStand(ctx: CanvasRenderingContext2D, at: Point, plinth: string, plinthHalfWidth: number) {
+	diamond(ctx, at, plinthHalfWidth, plinth, INK);
 	ctx.fillStyle = "#34495a";
 	ctx.fillRect(at.x - 2, at.y - 15, 4, 15);
 	ctx.fillRect(at.x + 2, at.y - 12, 5, 2);
@@ -136,23 +155,52 @@ function pump(ctx: CanvasRenderingContext2D, at: Point) {
 	ctx.moveTo(at.x - 1, at.y - 14);
 	ctx.lineTo(at.x - 7, at.y - 19);
 	ctx.stroke();
-	const tip = { x: at.x, y: at.y - 33 };
+}
+
+function damagedPump(ctx: CanvasRenderingContext2D, at: Point) {
+	diamond(ctx, { x: at.x + 3, y: at.y + 2 }, 13, "#7b6a55");
+	diamond(ctx, at, 8, "#8d8f8b", INK);
+	polygon(
+		ctx,
+		[
+			{ x: at.x - 2, y: at.y },
+			{ x: at.x + 2, y: at.y },
+			{ x: at.x + 8, y: at.y - 13 },
+			{ x: at.x + 4, y: at.y - 14 },
+		],
+		"#4f4b45",
+		INK,
+	);
+	ctx.strokeStyle = "#4f4b45";
+	ctx.lineWidth = 2;
 	ctx.beginPath();
-	ctx.moveTo(tip.x, tip.y);
-	ctx.quadraticCurveTo(tip.x + 6, tip.y + 7, tip.x + 5, tip.y + 10);
-	ctx.arc(tip.x, tip.y + 10, 5, 0, Math.PI);
-	ctx.quadraticCurveTo(tip.x - 6, tip.y + 7, tip.x, tip.y);
-	ctx.closePath();
-	ctx.fillStyle = "#2f80c9";
-	ctx.fill();
-	ctx.strokeStyle = "#eaf4fb";
-	ctx.lineWidth = 1.5;
+	ctx.moveTo(at.x - 4, at.y + 3);
+	ctx.lineTo(at.x - 12, at.y);
 	ctx.stroke();
 }
 
-export const SPRITES: Readonly<Record<PropKind, (ctx: CanvasRenderingContext2D, at: Point) => void>> = {
-	house,
-	clinic,
-	sanitation,
-	pump,
+function workingPump(ctx: CanvasRenderingContext2D, at: Point) {
+	pumpStand(ctx, at, "#9aa3a6", 8);
+	waterDrop(ctx, { x: at.x, y: at.y - 33 }, 5);
+}
+
+function repairedPump(ctx: CanvasRenderingContext2D, at: Point) {
+	ctx.strokeStyle = "#2f80c9";
+	ctx.lineWidth = 3;
+	ctx.beginPath();
+	ctx.moveTo(at.x, at.y);
+	ctx.lineTo(at.x + 16, at.y + 8);
+	ctx.stroke();
+	pumpStand(ctx, at, "#e6edef", 12);
+	waterDrop(ctx, { x: at.x, y: at.y - 40 }, 7);
+	ctx.fillStyle = "#ffffff";
+	ctx.fillRect(at.x - 3, at.y - 29, 2, 3);
+}
+
+export const SPRITES = { house, clinic, sanitation } as const satisfies Record<string, Sprite>;
+
+export const PUMPS: Readonly<Record<PumpState, Sprite>> = {
+	damaged: damagedPump,
+	working: workingPump,
+	repaired: repairedPump,
 };

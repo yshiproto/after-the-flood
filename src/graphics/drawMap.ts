@@ -1,11 +1,23 @@
 import { DISTRICT_IDS, DISTRICT_START } from "../game/config";
-import type { DistrictId } from "../game/types";
-import { PALETTE, SPRITES, polygon, type PropKind } from "./assets";
+import type { District, DistrictId } from "../game/types";
+import { PALETTE, PUMPS, SPRITES, polygon, type PumpState, type Sprite } from "./assets";
 import { DISTRICT_BANDS, GRID, TILES, districtOf, tileCenter, toScreen, type Point, type Tile } from "./isometric";
 
 export type MapView = Readonly<{ origin: Point; scale: number; dpr: number }>;
-type MapScene = Readonly<{ selected: DistrictId; hovered: Tile | null; clinics: Readonly<Record<DistrictId, boolean>> }>;
-type Prop = Readonly<{ tile: Tile; kind: PropKind; clinicOf?: DistrictId }>;
+export type Landmarks = Readonly<{ pump: PumpState; clinic: boolean }>;
+type MapScene = Readonly<{ selected: DistrictId; hovered: Tile | null; landmarks: Readonly<Record<DistrictId, Landmarks>> }>;
+type Placement = Readonly<{ tile: Tile; sprite: (landmarks: Landmarks) => Sprite }>;
+type Prop = Placement & Readonly<{ district: DistrictId }>;
+
+const PUMP_AFTER_FLOOD: Readonly<Record<DistrictId, PumpState>> = { harbor: "damaged", market: "working", ridge: "working" };
+
+export function landmarksOf(district: District): Landmarks {
+	const repaired = district.permanentWater > DISTRICT_START[district.id].permanentWater;
+	return {
+		pump: repaired ? "repaired" : PUMP_AFTER_FLOOD[district.id],
+		clinic: district.baseCareCapacity > 0 || district.treatmentPointBuilt,
+	};
+}
 
 const STREETS = [
 	".hhh=hh.h=h.=.h.",
@@ -22,34 +34,41 @@ const STREETS = [
 	"..h.=h.h.=h.=h..",
 ] as const;
 
-const LANDMARKS: readonly Prop[] = [
-	{ tile: { column: 2, row: 8 }, kind: "pump" },
-	{ tile: { column: 8, row: 8 }, kind: "pump" },
-	{ tile: { column: 13, row: 7 }, kind: "pump" },
-	{ tile: { column: 3, row: 10 }, kind: "sanitation" },
-	{ tile: { column: 7, row: 10 }, kind: "sanitation" },
-	{ tile: { column: 14, row: 10 }, kind: "sanitation" },
+const pump = (landmarks: Landmarks) => PUMPS[landmarks.pump];
+const sanitation = () => SPRITES.sanitation;
+
+const LANDMARKS: readonly Placement[] = [
+	{ tile: { column: 2, row: 8 }, sprite: pump },
+	{ tile: { column: 8, row: 8 }, sprite: pump },
+	{ tile: { column: 13, row: 7 }, sprite: pump },
+	{ tile: { column: 3, row: 10 }, sprite: sanitation },
+	{ tile: { column: 7, row: 10 }, sprite: sanitation },
+	{ tile: { column: 14, row: 10 }, sprite: sanitation },
 ];
 
-const CLINIC_SITES: Readonly<Record<DistrictId, Tile>> = {
-	harbor: { column: 2, row: 4 },
-	market: { column: 8, row: 4 },
-	ridge: { column: 13, row: 4 },
-};
+const CLINIC_SITES: readonly Tile[] = [
+	{ column: 2, row: 4 },
+	{ column: 8, row: 4 },
+	{ column: 13, row: 4 },
+];
 
 const cell = ({ column, row }: Tile) => STREETS[row]?.[column];
 const depth = ({ column, row }: Tile) => column + row;
+const sameTile = (a: Tile, b: Tile) => a.column === b.column && a.row === b.row;
 
 const PROPS: readonly Prop[] = [
-	...TILES.filter(
-		(tile) => cell(tile) === "h" && !LANDMARKS.some((landmark) => landmark.tile.column === tile.column && landmark.tile.row === tile.row),
-	).map((tile) => ({
-		tile,
-		kind: "house" as const,
-		clinicOf: DISTRICT_IDS.find((id) => CLINIC_SITES[id].column === tile.column && CLINIC_SITES[id].row === tile.row),
-	})),
+	...TILES.filter((tile) => cell(tile) === "h" && !LANDMARKS.some((landmark) => sameTile(landmark.tile, tile))).map(
+		(tile): Placement => ({
+			tile,
+			sprite: CLINIC_SITES.some((site) => sameTile(site, tile))
+				? (landmarks) => (landmarks.clinic ? SPRITES.clinic : SPRITES.house)
+				: () => SPRITES.house,
+		}),
+	),
 	...LANDMARKS,
-].sort((a, b) => depth(a.tile) - depth(b.tile));
+]
+	.map((placement) => ({ ...placement, district: districtOf(placement.tile.column) }))
+	.sort((a, b) => depth(a.tile) - depth(b.tile));
 
 type TileRect = Readonly<{ columns: readonly [number, number]; rows: readonly [number, number] }>;
 
@@ -225,8 +244,8 @@ export function drawMap(ctx: CanvasRenderingContext2D, { origin, scale, dpr }: M
 	drawGround(ctx, origin);
 	drawRoads(ctx, origin);
 	drawShoreline(ctx, origin);
-	for (const { tile, kind, clinicOf } of PROPS) {
-		SPRITES[clinicOf && scene.clinics[clinicOf] ? "clinic" : kind](ctx, tileCenter(tile, origin));
+	for (const { tile, district, sprite } of PROPS) {
+		sprite(scene.landmarks[district])(ctx, tileCenter(tile, origin));
 	}
 	drawLabels(ctx, origin, scene.selected);
 	drawSelection(ctx, origin, scene.selected);
