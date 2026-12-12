@@ -30,7 +30,10 @@ export function Overlay({ opener, fallbackFocus, onClose, labelledBy, className,
 
 	useEffect(() => {
 		const element = dialog.current;
-		if (element && !element.open) element.showModal();
+		if (!element) return;
+		if (!element.open) element.showModal();
+		// WebKit's dialog focusing steps skip buttons, so focus the first control as Chromium and Firefox do.
+		if (!element.contains(document.activeElement)) element.querySelector<HTMLElement>("button, a[href]")?.focus();
 		return () => (opener?.isConnected ? opener : fallbackFocus())?.focus();
 	}, [opener, fallbackFocus]);
 

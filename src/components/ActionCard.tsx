@@ -107,7 +107,7 @@ export function ActionCard({ kind, state, district, onApply }: Props) {
 			<button
 				type="button"
 				className="action-apply"
-				aria-label={`${label} in ${name}`}
+				aria-label={`${label} in ${name}: Apply to ${name}`}
 				aria-disabled={!check.allowed}
 				aria-describedby={check.allowed ? undefined : reasonId}
 				onClick={() => {
