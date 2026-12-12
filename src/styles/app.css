@@ -672,7 +672,7 @@ button {
 }
 
 @media (min-width: 1200px) and (min-height: 700px) {
-	.app:has(.game-layout) {
+	.app:has(.game-layout):not(:has(.debug-panel)) {
 		height: 100vh;
 	}
 
