@@ -6,7 +6,7 @@ export async function skipTutorial(page: Page) {
 	await expect(tutorial).toBeHidden();
 }
 
-export async function startCampaign(page: Page, path = "/") {
+export async function startCampaign(page: Page, path = "") {
 	await page.goto(path);
 	await page.getByRole("button", { name: "Play", exact: true }).click();
 	await skipTutorial(page);

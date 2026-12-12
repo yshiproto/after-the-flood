@@ -42,13 +42,13 @@ test.describe("axe finds no serious or critical violations", () => {
 	test.describe.configure({ timeout: LONG_TEST_TIMEOUT_MS });
 
 	test("on the title screen", async ({ page }) => {
-		await page.goto("/");
+		await page.goto("");
 		await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
 		await expectNoSeriousViolations(page);
 	});
 
 	test("on Sources", async ({ page }) => {
-		await page.goto("/");
+		await page.goto("");
 		await page.getByRole("button", { name: "Sources" }).click();
 		await expect(page.getByRole("dialog", { name: "Sources and credits" })).toBeVisible();
 		await expectNoSeriousViolations(page);
@@ -177,7 +177,7 @@ test("a keyboard-only week reaches Week 2, and every focused control shows a rin
 		throw new Error(`Tab never reached ${name}`);
 	};
 
-	await page.goto("/");
+	await page.goto("");
 	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeFocused();
 	await page.keyboard.press("Enter");
 	const tutorial = page.getByRole("dialog", { name: "Choose a district" });
@@ -204,7 +204,7 @@ test("a keyboard-only week reaches Week 2, and every focused control shows a rin
 
 test("WebKit focuses Skip when Play opens the tutorial", async ({ page, browserName }) => {
 	test.skip(browserName !== "webkit", "WebKit-specific dialog focus");
-	await page.goto("/");
+	await page.goto("");
 	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeFocused();
 	await page.keyboard.press("Enter");
 	const tutorial = page.getByRole("dialog", { name: "Choose a district" });
