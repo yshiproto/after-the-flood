@@ -84,8 +84,7 @@ dd {
 }
 
 .map-column {
-	position: sticky;
-	top: var(--space-4);
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-3);
@@ -107,6 +106,12 @@ dd {
 .map-canvas {
 	display: block;
 }
+.map-canvas:focus-visible {
+	outline: 3px solid var(--color-focus);
+	outline-offset: -3px;
+	box-shadow: inset 0 0 0 3px var(--color-focus);
+}
+
 
 .map-canvas.is-over-tile {
 	cursor: pointer;
@@ -388,19 +393,56 @@ button {
 }
 
 .event-log {
-	flex: 1;
-	min-height: 120px;
-	padding: var(--space-3);
+	position: absolute;
+	left: 8px;
+	bottom: 4px;
+	z-index: 1;
+	width: min(260px, calc(100% - 16px));
+	height: 38px;
+	min-height: 0;
+	padding: 4px;
 	border-radius: var(--radius-large);
 	background: var(--color-surface);
 	box-shadow: var(--shadow-card);
-	overflow-y: auto;
-	font-size: 14px;
+	overflow: auto;
+	font-size: 12px;
+}
+
+.event-log-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	white-space: nowrap;
 }
 
 .event-log h2 {
-	margin-bottom: var(--space-2);
-	font-size: 15px;
+	font-size: 12px;
+}
+
+.event-log-summary {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.event-log-bar button {
+	flex: none;
+	padding: 1px 4px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-small);
+	background: var(--color-surface);
+	color: var(--color-ink);
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.event-log.is-expanded {
+	height: min(280px, calc(100% - 16px));
+}
+
+.event-log-weeks[hidden] {
+	display: none;
 }
 
 .event-log-weeks,
@@ -413,7 +455,7 @@ button {
 }
 
 .event-log-weeks h3 {
-	font-size: 13px;
+	font-size: 12px;
 	color: var(--color-ink-muted);
 }
 
@@ -649,7 +691,6 @@ button {
 	}
 
 	.map-column {
-		position: static;
 		max-height: none;
 	}
 
@@ -672,8 +713,15 @@ button {
 }
 
 @media (min-width: 1200px) and (min-height: 700px) {
-	.app:has(.game-layout):not(:has(.debug-panel)) {
+	.app:has(.game-layout) {
 		height: 100vh;
+	}
+
+	.app:has(.debug-panel) .debug-panel {
+		position: absolute;
+		top: 100vh;
+		left: 0;
+		right: 0;
 	}
 
 	.top-bar {
@@ -681,7 +729,7 @@ button {
 	}
 
 	.game-layout {
-		grid-template-columns: minmax(0, 1fr) 784px;
+		grid-template-columns: minmax(0, 1fr) 486px;
 		align-items: stretch;
 		gap: var(--space-3);
 		min-height: 0;
@@ -689,7 +737,6 @@ button {
 	}
 
 	.map-column {
-		position: static;
 		max-height: none;
 		min-height: 0;
 	}
@@ -702,36 +749,44 @@ button {
 
 	.event-log {
 		flex: none;
-		min-height: 0;
-		height: 96px;
 	}
 
 	.side-panel {
 		display: grid;
-		grid-template-columns: 240px minmax(0, 1fr);
-		grid-template-rows: auto minmax(0, 1fr);
-		gap: var(--space-2) var(--space-3);
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto 82px minmax(0, 1fr);
+		gap: var(--space-2);
 		min-height: 0;
-	}
-
-	.district-tabs {
-		grid-area: 1 / 1;
 	}
 
 	.district-panel {
-		grid-area: 2 / 1;
 		min-height: 0;
-		padding: var(--space-3);
+		padding: var(--space-2);
 		overflow-y: auto;
+		font-size: 12px;
+		line-height: 1.25;
+	}
+
+	.district-panel h2 {
+		font-size: 16px;
+	}
+
+	.district-setting,
+	.district-context,
+	.projection h3 {
+		font-size: 12px;
 	}
 
 	.action-panel {
-		grid-area: 1 / 2 / 3 / 3;
-		align-content: start;
+		grid-template-rows: auto minmax(0, 1fr);
+		min-height: 0;
 	}
 
 	.action-list {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: repeat(3, minmax(0, 1fr));
+		gap: 6px;
+		min-height: 0;
 	}
 
 	.action-card {
@@ -739,9 +794,10 @@ button {
 		align-content: start;
 		align-items: center;
 		gap: 2px var(--space-2);
-		padding: var(--space-2) 10px;
-		font-size: 13px;
-		line-height: 1.35;
+		padding: 6px;
+		font-size: 12px;
+		line-height: 1.2;
+		overflow: auto;
 	}
 
 	.action-card > * {
@@ -754,13 +810,14 @@ button {
 
 	.action-card .action-apply {
 		grid-area: 2 / 2;
-		padding: var(--space-1) var(--space-3);
+		padding: var(--space-1) var(--space-2);
 	}
 
 	.action-card h3 {
-		font-size: 14px;
+		font-size: 12px;
 	}
 }
+
 
 @media (min-width: 1200px) and (min-height: 700px) and (max-height: 879px) {
 	.action-explanation {

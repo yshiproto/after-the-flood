@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ACTIONS } from "../game/actions";
 import { DISTRICT_START } from "../game/config";
 import type { Action, GameState } from "../game/types";
@@ -10,6 +11,7 @@ type WeekGroup = Readonly<{ week: number; title: string; actions: readonly Actio
 const spent = ({ kind }: Action) => `${ACTIONS[kind].credits} credits, ${ACTIONS[kind].kits} kits spent`;
 
 export function EventLog({ state }: Props) {
+	const [expanded, setExpanded] = useState(false);
 	const finalized: WeekGroup[] = state.history
 		.map((report) => ({ week: report.week, title: `Week ${report.week}`, actions: report.actionsTaken }))
 		.reverse();
@@ -17,10 +19,21 @@ export function EventLog({ state }: Props) {
 		state.phase === "planning"
 			? [{ week: state.week, title: `Week ${state.week}, in progress`, actions: state.weeklyActions }, ...finalized]
 			: finalized;
+	const latest = groups[0];
+	const lastAction = latest?.actions.at(-1);
+	const summary = lastAction
+		? `${ACTION_LABELS[lastAction.kind]} in ${DISTRICT_START[lastAction.district].name}`
+		: `Week ${latest?.week ?? state.week}: No actions`;
 	return (
-		<section className="event-log" aria-labelledby="event-log-heading" tabIndex={0}>
-			<h2 id="event-log-heading">Event log</h2>
-			<ol className="event-log-weeks">
+		<section className={expanded ? "event-log is-expanded" : "event-log"} aria-labelledby="event-log-heading" tabIndex={0}>
+			<div className="event-log-bar">
+				<h2 id="event-log-heading">Event log</h2>
+				<p className="event-log-summary" title={summary}>{summary}</p>
+				<button type="button" aria-expanded={expanded} aria-controls="event-log-history" onClick={() => setExpanded(!expanded)}>
+					{expanded ? "Close" : "History"}
+				</button>
+			</div>
+			<ol id="event-log-history" className="event-log-weeks" hidden={!expanded}>
 				{groups.map((group) => (
 					<li key={group.week} data-week={group.week}>
 						<h3>{group.title}</h3>
