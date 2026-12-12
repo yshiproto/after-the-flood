@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { REFLECTION_QUESTIONS, TIER_EXPLANATIONS } from "../content/copy";
 import { DISTRICT_IDS, DISTRICT_START } from "../game/config";
+import { unspentCreditsNote } from "../game/narrative";
 import { evaluateEnding } from "../game/scoring";
 import type { Comparison, GameState, TargetId, Tier } from "../game/types";
 import { useOpenOverlay } from "./Overlay";
@@ -29,6 +30,7 @@ const COMPARISON_LABELS: Readonly<Record<Comparison, string>> = {
 export function Results({ state, onReplay }: Props) {
 	const heading = useRef<HTMLHeadingElement>(null);
 	const ending = evaluateEnding(state);
+	const unspent = unspentCreditsNote(ending.tier, state.credits);
 	const finalWeek = state.history.at(-1);
 	const open = useOpenOverlay();
 
@@ -47,6 +49,7 @@ export function Results({ state, onReplay }: Props) {
 					{ending.met} of {ending.targets.length} targets met
 				</p>
 				<p className="results-explanation">{TIER_EXPLANATIONS[ending.tier]}</p>
+				{unspent && <p className="results-explanation">{unspent}</p>}
 			</header>
 			<section aria-labelledby="results-targets-heading">
 				<h3 id="results-targets-heading">Final targets</h3>

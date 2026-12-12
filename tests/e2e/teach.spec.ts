@@ -1,8 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { REFLECTION_QUESTIONS, TIER_EXPLANATIONS, TITLE_PREMISE, TUTORIAL_STEPS } from "../../src/content/copy";
 import { DISCLAIMER, REFERENCES } from "../../src/content/sources";
-import { BEATS, OPENING, QUIET_WEEK_NOTE } from "../../src/game/narrative";
+import { createInitialState } from "../../src/game/initialState";
+import { ACTION_NOTES, BEATS, OPENING, unspentCreditsNote, weekNotes } from "../../src/game/narrative";
+import { evaluateEnding } from "../../src/game/scoring";
+import { step } from "../../src/game/simulation";
+import { play, readRoute } from "./play";
 import { startCampaign } from "./start";
+
+const DO_NOTHING = readRoute("do-nothing").reduce(step, createInitialState());
 
 const report = (page: Page) => page.getByRole("dialog", { name: /Week \d+ report/ });
 
@@ -50,27 +56,45 @@ test("the tutorial covers four steps with the disclaimer, closes on Escape, and 
 	await expect(page.getByRole("button", { name: "Help" })).toBeFocused();
 
 	await page.getByRole("button", { name: "Help" }).click();
-	const showTutorial = page.getByRole("button", { name: "Show the tutorial" });
-	await showTutorial.click();
+	await page.getByRole("button", { name: "Show the tutorial" }).click();
 	await expect(page.getByRole("dialog", { name: TUTORIAL_STEPS[0]?.title })).toBeVisible();
-	await page.keyboard.press("Escape");
-	await expect(showTutorial).toBeFocused();
+	await expect(page.getByRole("dialog", { name: "Help" })).toHaveCount(0);
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Help" })).toBeFocused();
 });
 
-test("the week report ignores Escape and shows the Week 2 beat", async ({ page }) => {
+test("tutorial Back to the first step keeps keyboard focus on Next", async ({ page }) => {
+	await page.goto("/");
+	await page.getByRole("button", { name: "Play", exact: true }).click();
+	await page.getByRole("button", { name: "Next" }).click();
+	const back = page.getByRole("button", { name: "Back" });
+	await back.focus();
+	await page.keyboard.press("Enter");
+	await expect(page.getByRole("dialog", { name: TUTORIAL_STEPS[0]?.title })).toBeVisible();
+	await expect(back).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Next" })).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(page.getByRole("dialog", { name: TUTORIAL_STEPS[1]?.title })).toBeVisible();
+});
+
+test("the week report ignores Escape, explains a quiet first week, and pairs the Week 2 beat with the action note", async ({
+	page,
+}) => {
+	const firstWeek = DO_NOTHING.history[0];
+	if (!firstWeek) throw new Error("The do-nothing route resolved no week");
 	await startCampaign(page);
 	await endWeekWithoutActions(page);
-	await expect(report(page).getByText(QUIET_WEEK_NOTE)).toBeVisible();
+	for (const note of weekNotes(firstWeek)) await expect(report(page).getByText(note)).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(report(page)).toBeVisible();
 	await expect(report(page).getByRole("button", { name: "Continue" })).toBeFocused();
 	await report(page).getByRole("button", { name: "Continue" }).click();
 
-	await endWeekWithoutActions(page);
+	await play(page, { type: "act", kind: "repairWater", district: "harbor" });
+	await play(page, { type: "endWeek" });
 	await expect(report(page).getByText(BEATS[2] ?? "")).toBeVisible();
+	await expect(report(page).getByText(ACTION_NOTES.repairWater)).toBeVisible();
 });
 
 test("How the model works opens from the district panel, calls the constants invented, and returns focus", async ({
@@ -110,6 +134,9 @@ test("Sources opens the same screen from the title, Help, and Results", async ({
 	}
 	const results = page.getByRole("main");
 	await expect(results.getByText(TIER_EXPLANATIONS.unfinishedRecovery)).toBeVisible();
+	const unspent = unspentCreditsNote(evaluateEnding(DO_NOTHING).tier, DO_NOTHING.credits);
+	expect(unspent).toMatch(/202 credits unspent/);
+	await expect(results.getByText(unspent ?? "")).toBeVisible();
 	for (const question of REFLECTION_QUESTIONS) await expect(results.getByText(question)).toBeVisible();
 	const resultsSources = results.getByRole("button", { name: "Sources" });
 	await resultsSources.click();
