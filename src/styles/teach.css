@@ -206,6 +206,10 @@
 	background: var(--color-surface-muted);
 }
 
+.action-projection .estimate-label {
+	white-space: nowrap;
+}
+
 .report-note h3 {
 	font-size: 15px;
 }

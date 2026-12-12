@@ -31,7 +31,6 @@ export function Tutorial(props: OverlayProps) {
 				<button
 					type="button"
 					className="primary"
-					autoFocus
 					onClick={() => (last ? props.onClose() : setIndex(index + 1))}
 				>
 					{last ? "Done" : "Next"}
