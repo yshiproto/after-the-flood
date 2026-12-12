@@ -10,7 +10,11 @@ export default defineConfig({
 		baseURL: `http://localhost:${PORT}`,
 		trace: "retain-on-failure",
 	},
-	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], channel: "chrome" } }],
+	projects: [
+		{ name: "chromium", use: { ...devices["Desktop Chrome"], channel: "chrome" } },
+		{ name: "firefox", use: { ...devices["Desktop Firefox"] } },
+		{ name: "webkit", use: { ...devices["Desktop Safari"] } },
+	],
 	webServer: {
 		command: `npm run dev -- --port ${PORT} --strictPort --bypass-lock`,
 		url: `http://localhost:${PORT}`,
