@@ -1,4 +1,5 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type MouseEvent, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { DISTRICT_IDS, DISTRICT_START } from "../game/config";
 import type { DistrictId } from "../game/types";
 import type { PumpState } from "../graphics/assets";
@@ -39,8 +40,11 @@ export function GameMap({ selected, landmarks, onSelect, ref }: Props) {
 		if (!frame) return;
 		const measure = () => {
 			const next = { width: frame.clientWidth, height: frame.clientHeight, dpr: window.devicePixelRatio || 1 };
-			setSize((prev) =>
-				prev?.width === next.width && prev.height === next.height && prev.dpr === next.dpr ? prev : next,
+			// ResizeObserver runs after layout and before paint; a scheduled render would paint one frame of the old size first.
+			flushSync(() =>
+				setSize((prev) =>
+					prev?.width === next.width && prev.height === next.height && prev.dpr === next.dpr ? prev : next,
+				),
 			);
 		};
 		const observer = new ResizeObserver(measure);
