@@ -1,0 +1,4 @@
+ts	phase	decision	why	evidence	result
+2026-12-12T01:38:32Z	setup	made worktree atf-7 from origin/atf-6-a11y at 334cf2e, first commit sets the Pages base and PLAYWRIGHT_BASE_URL, opened PR 7 against atf-6-a11y	brief says push and open within 15 minutes	PR 7, commit e181217	open
+2026-12-12T01:38:32Z	build	Vite base is /after-the-flood/ for vite build and vite preview, / for dev, keyed on command and isPreview rather than an env var	dev must stay at /; preview needs the same base as the build so README and lanes need no extra flag	vite.config.ts	pending
+2026-12-12T01:38:32Z	e2e	spec goto paths changed from / to ./	a leading slash resolves against the origin and drops /after-the-flood/; ./ resolves against baseURL with a trailing slash	tests/e2e/start.ts, playwright.config.ts	pending

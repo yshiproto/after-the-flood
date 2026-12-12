@@ -1,0 +1,6 @@
+baseline: harbor 8/8, market 6/4, ridge 2/0; town 16/12
+do-nothing: water=54% (raw 53.5) gap=65pp new=16 untreated=12 collab=45 credits=202 met=0 tier=Unfinished Recovery minRoundingMargin=0.1011
+reference: water=86% (raw 85.5) gap=10pp new=10 untreated=2 collab=55 credits=61 met=5 tier=Equitable Recovery minRoundingMargin=0.1011
+ignore-harbor: water=76% (raw 76) gap=80pp new=13 untreated=8 collab=55 credits=37 met=2 tier=Unfinished Recovery minRoundingMargin=0.1011
+delivery-only: water=54% (raw 53.5) gap=65pp new=15 untreated=11 collab=45 credits=106 met=0 tier=Unfinished Recovery minRoundingMargin=0.0021
+no-codesign: water=84% (raw 83.5) gap=5pp new=10 untreated=2 collab=45 credits=69 met=4 tier=Partial Stabilization minRoundingMargin=0.1011

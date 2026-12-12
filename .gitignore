@@ -1,0 +1,6 @@
+# OS
+.DS_Store
+
+# Review media and verifier receipts are large and regenerable. See decision-log/README.md.
+decision-log/media/
+decision-log/receipts/

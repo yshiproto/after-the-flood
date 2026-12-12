@@ -49,7 +49,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
   - [ ] ATF-4 touches only `src/game/narrative.ts`, `src/content/**`, `src/app/App.tsx`, `src/components/{TopBar,TitleScreen,Tutorial,HelpModal,ModelExplainer,Sources,Results,WeekReport,ActionCard}.tsx`, and `src/tests/{narrative,copy}.test.ts`.
   - [ ] ATF-5 touches only `src/game/storage.ts`, `src/app/useGame.ts`, `src/components/{EndWeekBar,CampaignControls,LoadErrorNotice}.tsx`, `src/tests/storage.test.ts`, and `tests/e2e/persistence.spec.ts`.
   - [ ] Only ATF-1 edits `src/game/{types,config,initialState,actions,simulation,scoring}.ts`. A later PR that needs a rules change stops and reports it to the root.
-- [ ] Hold the review gate. ATF-2, ATF-3, ATF-4, ATF-5, ATF-6, and ATF-7 wait for the operator's review in chat with screenshots and a video before the operator lands them. ATF-1 changes no interaction.
+- [ ] Hold the review gate. ATF-2, ATF-3, ATF-4, ATF-5, ATF-6, and ATF-7 wait for the operator's review in chat with screenshots and a video before the operator lands them. ATF-1 changes no interaction. Review media lives in `decision-log/media/`, which is not committed. Run `tools/collect-receipts.sh` to gather verifier receipts into `decision-log/receipts/`.
 
 ### PR mechanics, for every PR
 
@@ -92,7 +92,6 @@ Each live lane runs in its own worktree at the PR head. ATF-1 lanes drive a CLI 
 **Build.**
 
 - [ ] Define the data shape in `src/game/types.ts` before any logic. The shape below is the contract every later PR consumes.
-
 ```ts
 type DistrictId = "harbor" | "market" | "ridge";
 type ActionKind = "repairWater" | "improveSanitation" | "treatmentPoint" | "waterDelivery" | "orsSupplies" | "coDesign";
@@ -213,8 +212,8 @@ type Snapshot = Omit<GameState, "undoStack">;
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] Copy the lane 1, 5, and 7 screenshots into `~/pstack-scratch/after-the-flood/media/atf-2-review-<slug>.png`.
-- [ ] Record a 30 to 60 second video of mouse and keyboard district selection on a lane's checkout. Save it as `~/pstack-scratch/after-the-flood/media/atf-2-review.mp4`.
+- [ ] Copy the lane 1, 5, and 7 screenshots into `decision-log/media/atf-2-review-<slug>.png`.
+- [ ] Record a 30 to 60 second video of mouse and keyboard district selection on a lane's checkout. Save it as `decision-log/media/atf-2-review.mp4`.
 - [ ] Post the screenshots and the video in chat for the operator. Stop at stack-ready. Wait for the operator's click.
 
 **Merge.**
@@ -275,8 +274,8 @@ type Snapshot = Omit<GameState, "undoStack">;
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] Copy the lane 1, 2, 5, and 8 screenshots into `~/pstack-scratch/after-the-flood/media/atf-3-review-<slug>.png`.
-- [ ] Record a 30 to 60 second video of one week played, the report, and Continue, on a lane's checkout. Save it as `~/pstack-scratch/after-the-flood/media/atf-3-review.mp4`.
+- [ ] Copy the lane 1, 2, 5, and 8 screenshots into `decision-log/media/atf-3-review-<slug>.png`.
+- [ ] Record a 30 to 60 second video of one week played, the report, and Continue, on a lane's checkout. Save it as `decision-log/media/atf-3-review.mp4`.
 - [ ] Post the screenshots and the video in chat for the operator. Stop at stack-ready. Wait for the operator's click.
 
 **Merge.**
@@ -339,8 +338,8 @@ type Snapshot = Omit<GameState, "undoStack">;
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] Copy the lane 1, 3, 5, and 8 screenshots into `~/pstack-scratch/after-the-flood/media/atf-4-review-<slug>.png`.
-- [ ] Record a 30 to 60 second video of the title, the tutorial, one report with a narrative beat, and the Sources screen, on a lane's checkout. Save it as `~/pstack-scratch/after-the-flood/media/atf-4-review.mp4`.
+- [ ] Copy the lane 1, 3, 5, and 8 screenshots into `decision-log/media/atf-4-review-<slug>.png`.
+- [ ] Record a 30 to 60 second video of the title, the tutorial, one report with a narrative beat, and the Sources screen, on a lane's checkout. Save it as `decision-log/media/atf-4-review.mp4`.
 - [ ] Post the screenshots and the video in chat for the operator, and ask for a copy review against PRD section 9. Stop at stack-ready. Wait for the operator's click.
 
 **Merge.**
@@ -397,8 +396,8 @@ type Snapshot = Omit<GameState, "undoStack">;
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] Copy the lane 1, 4, 6, and 8 screenshots into `~/pstack-scratch/after-the-flood/media/atf-5-review-<slug>.png`.
-- [ ] Record a 30 to 60 second video of undo, reload, and reset on a lane's checkout. Save it as `~/pstack-scratch/after-the-flood/media/atf-5-review.mp4`.
+- [ ] Copy the lane 1, 4, 6, and 8 screenshots into `decision-log/media/atf-5-review-<slug>.png`.
+- [ ] Record a 30 to 60 second video of undo, reload, and reset on a lane's checkout. Save it as `decision-log/media/atf-5-review.mp4`.
 - [ ] Post the screenshots and the video in chat for the operator. Stop at stack-ready. Wait for the operator's click.
 
 **Merge.**
@@ -459,8 +458,8 @@ type Snapshot = Omit<GameState, "undoStack">;
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] Copy the lane 1, 2, 3, and 10 screenshots into `~/pstack-scratch/after-the-flood/media/atf-6-review-<slug>.png`.
-- [ ] Record a 30 to 60 second video of a keyboard-only week at 1024 by 768 on a lane's checkout. Save it as `~/pstack-scratch/after-the-flood/media/atf-6-review.mp4`.
+- [ ] Copy the lane 1, 2, 3, and 10 screenshots into `decision-log/media/atf-6-review-<slug>.png`.
+- [ ] Record a 30 to 60 second video of a keyboard-only week at 1024 by 768 on a lane's checkout. Save it as `decision-log/media/atf-6-review.mp4`.
 - [ ] Post the screenshots and the video in chat for the operator. Stop at stack-ready. Wait for the operator's click.
 
 **Merge.**
@@ -517,8 +516,8 @@ type Snapshot = Omit<GameState, "undoStack">;
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] Copy the lane 1, 2, and 7 screenshots into `~/pstack-scratch/after-the-flood/media/atf-7-review-<slug>.png`.
-- [ ] Send `media/demo.mp4` as the review video, and copy it to `~/pstack-scratch/after-the-flood/media/atf-7-review.mp4`.
+- [ ] Copy the lane 1, 2, and 7 screenshots into `decision-log/media/atf-7-review-<slug>.png`.
+- [ ] Send `media/demo.mp4` as the review video, and copy it to `decision-log/media/atf-7-review.mp4`.
 - [ ] Post the screenshots, the video, and the README in chat for the operator. Say that landing ATF-7 deploys the public site once Pages is on. Stop at stack-ready. Wait for the operator's click.
 
 **Merge.**
@@ -538,7 +537,7 @@ type Snapshot = Omit<GameState, "undoStack">;
 
 ## Appendix A. Prototype evidence
 
-One question needed an answer before the plan. Do the PRD's numbers hold, and can every ending tier happen? The prototype is a throwaway script, not a branch, so it has no SHA. It is `~/pstack-scratch/after-the-flood/verify-numbers.mjs`, and its output is `~/pstack-scratch/after-the-flood/verify-numbers.out`. It reimplements PRD sections 4 to 6 in plain JavaScript.
+One question needed an answer before the plan. Do the PRD's numbers hold, and can every ending tier happen? The prototype is a throwaway script, not a branch, so it has no SHA. It is `tools/verify-numbers.mjs`, and its output is `tools/verify-numbers.out`. It reimplements PRD sections 4 to 6 in plain JavaScript.
 
 | Route | Town water | Gap | New | Untreated | Collaboration | Targets met | Tier |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -590,7 +589,7 @@ Questions that stay unproven are listed here.
 ## Appendix D. Links and reading list
 
 - `docs/PRD.md` after Arm the program, which is `After_the_Flood_PRD.md` at plan time. Owners read sections 4 to 6, 8, 9, and 11 before editing.
-- `~/pstack-scratch/after-the-flood/verify-numbers.mjs` and its output, the source of every expected number in ATF-1.
+- `tools/verify-numbers.mjs` and its output, the source of every expected number in ATF-1.
 - ATF-1 gets the **how** skill (`skill://how`) on the `Command` and `Phase` model before code, and the **interrogate** skill (`skill://interrogate`) on `src/game/types.ts` before the PR opens. Every later PR consumes those types.
 - ATF-4 gets the **interrogate** skill on its copy against PRD section 9.
-- The root keeps a decision trail per the **show-me-your-work** skill (`skill://show-me-your-work`) at `~/pstack-scratch/after-the-flood/trail.md`, local and uncommitted.
+- The root keeps a decision trail per the **show-me-your-work** skill (`skill://show-me-your-work`) at `decision-log/program.tsv`.
