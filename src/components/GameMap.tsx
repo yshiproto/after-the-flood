@@ -121,13 +121,10 @@ export function GameMap({ selected, landmarks, districts, onSelect, ref }: Props
 	});
 	useEffect(() => {
 		if (reducedMotion) return;
-		let frame = 0;
-		const animate = (time: number) => {
-			draw(time);
-			frame = requestAnimationFrame(animate);
-		};
-		frame = requestAnimationFrame(animate);
-		return () => cancelAnimationFrame(frame);
+		const timer = window.setInterval(() => {
+			if (!document.hidden) draw(performance.now());
+		}, 50);
+		return () => window.clearInterval(timer);
 	});
 
 
