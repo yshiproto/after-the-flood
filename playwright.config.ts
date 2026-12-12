@@ -14,7 +14,7 @@ export default defineConfig({
 	projects: [
 		{
 			name: "chromium",
-			use: { ...devices["Desktop Chrome"], ...(process.env.CI ? {} : { channel: "chrome" }) },
+			use: { ...devices["Desktop Chrome"], ...(process.env.GITHUB_ACTIONS ? {} : { channel: "chrome" }) },
 		},
 		{ name: "firefox", use: { ...devices["Desktop Firefox"] } },
 		{ name: "webkit", use: { ...devices["Desktop Safari"] } },
