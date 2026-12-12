@@ -394,13 +394,13 @@ button {
 
 .event-log {
 	position: absolute;
-	left: var(--space-3);
-	bottom: var(--space-3);
+	left: 8px;
+	bottom: 4px;
 	z-index: 1;
-	width: min(220px, calc(100% - 24px));
-	height: 66px;
+	width: min(260px, calc(100% - 16px));
+	height: 38px;
 	min-height: 0;
-	padding: var(--space-2);
+	padding: 4px;
 	border-radius: var(--radius-large);
 	background: var(--color-surface);
 	box-shadow: var(--shadow-card);
@@ -408,9 +408,41 @@ button {
 	font-size: 12px;
 }
 
+.event-log-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	white-space: nowrap;
+}
+
 .event-log h2 {
-	margin-bottom: var(--space-1);
 	font-size: 12px;
+}
+
+.event-log-summary {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.event-log-bar button {
+	flex: none;
+	padding: 1px 4px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-small);
+	background: var(--color-surface);
+	color: var(--color-ink);
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.event-log.is-expanded {
+	height: min(280px, calc(100% - 16px));
+}
+
+.event-log-weeks[hidden] {
+	display: none;
 }
 
 .event-log-weeks,

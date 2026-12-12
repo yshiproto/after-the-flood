@@ -122,6 +122,7 @@ test("the town keeps enough canvas and readable labels at both projector widths"
 				labelNames: labels.filter(({ text }) => /^(HARBOR|MARKET|RIDGE)$/.test(text)).map(({ text }) => text),
 			};
 		});
+		console.info(`ATF-8 ${width}x${height} canvas=${result.canvasPercent.toFixed(1)}% overlay=${result.overlayPercent.toFixed(1)}% free=${result.freePercent.toFixed(1)}% DOM=${result.minDOM}px canvasText=${result.minCanvas}px`);
 		expect(result.canvasPercent).toBeGreaterThanOrEqual(minimum);
 		expect(result.overlayPercent).toBeLessThanOrEqual(5);
 		expect(result.freePercent).toBeGreaterThanOrEqual(90);
@@ -137,5 +138,6 @@ test("a Harbor repair rebuilds the static town exactly once", async ({ page }) =
 	const before = await page.evaluate(() => window.__atf?.staticRebuilds());
 	await play(page, { type: "act", kind: "repairWater", district: "harbor" });
 	const after = await page.evaluate(() => window.__atf?.staticRebuilds());
+	console.info(`ATF-8 static rebuilds after Harbor repair=${after! - before!}`);
 	expect(after! - before!).toBe(1);
 });

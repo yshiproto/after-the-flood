@@ -1,4 +1,4 @@
-import { DISTRICT_IDS, DISTRICT_START } from "../game/config";
+import { DISTRICT_START } from "../game/config";
 import type { District, DistrictId } from "../game/types";
 import { PALETTE, PUMPS, SPRITES, drawBuilding, drawProp, polygon, type PumpState } from "./assets";
 import type { Geography, ParcelKind } from "./geography";
@@ -11,7 +11,6 @@ type MapScene = Readonly<{ selected: DistrictId; hovered: Tile | null; landmarks
 
 const PUMP_AFTER_FLOOD: Readonly<Record<DistrictId, PumpState>> = { harbor: "damaged", market: "working", ridge: "working" };
 const SEA_WIDTH = 1.6;
-const LABEL_ROW = -1.6;
 const PARCEL_COLORS: Readonly<Record<ParcelKind, string>> = {
 	"road-row": "#b1a99a",
 	"road-column": "#b1a99a",
@@ -117,22 +116,21 @@ function drawProps(ctx: CanvasRenderingContext2D, origin: Point, geography: Geog
 	}
 }
 
-function drawLabels(ctx: CanvasRenderingContext2D, origin: Point, selected: DistrictId) {
+function drawSelectedLabel(ctx: CanvasRenderingContext2D, selected: DistrictId, dpr: number) {
+	ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
-	for (const id of DISTRICT_IDS) {
-		const { first, last } = DISTRICT_BANDS[id];
-		const at = toScreen((first + last + 1) / 2, LABEL_ROW, origin);
-		const text = DISTRICT_START[id].name.toUpperCase();
-		ctx.font = `${id === selected ? 700 : 600} 12px system-ui, -apple-system, "Segoe UI", sans-serif`;
-		const width = ctx.measureText(text).width + 18;
-		ctx.fillStyle = id === selected ? PALETTE.labelSelected : PALETTE.labelFill;
-		ctx.beginPath();
-		ctx.roundRect(at.x - width / 2, at.y - 10, width, 20, 10);
-		ctx.fill();
-		ctx.fillStyle = PALETTE.labelText;
-		ctx.fillText(text, at.x, at.y + 0.5);
-	}
+	ctx.font = '700 12px system-ui, -apple-system, "Segoe UI", sans-serif';
+	const text = DISTRICT_START[selected].name.toUpperCase();
+	const width = ctx.measureText(text).width + 16;
+	const left = Math.min(276, Math.max(8, ctx.canvas.width / dpr - width - 8));
+	const y = ctx.canvas.height / dpr - 23;
+	ctx.fillStyle = PALETTE.labelSelected;
+	ctx.beginPath();
+	ctx.roundRect(left, y - 12, width, 24, 8);
+	ctx.fill();
+	ctx.fillStyle = PALETTE.labelText;
+	ctx.fillText(text, left + width / 2, y);
 }
 
 function drawSelection(ctx: CanvasRenderingContext2D, origin: Point, selected: DistrictId, geography: Geography) {
@@ -231,9 +229,9 @@ export function drawDynamicMap(
 
 export function drawMapOverlay(ctx: CanvasRenderingContext2D, { origin, scale, dpr }: MapView, scene: Pick<MapScene, "selected" | "hovered">, geography: Geography) {
 	ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
-	drawLabels(ctx, origin, scene.selected);
 	drawSelection(ctx, origin, scene.selected, geography);
 	if (scene.hovered) {
 		polygon(ctx, tileCorners(scene.hovered, origin, heightAt(geography, scene.hovered)), PALETTE.hoverFill, PALETTE.hoverEdge);
 	}
+	drawSelectedLabel(ctx, scene.selected, dpr);
 }
