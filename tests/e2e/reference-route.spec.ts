@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { play, readRoute } from "./play";
+import { startCampaign } from "./start";
 
 type Expected = Readonly<{
 	tier: string;
@@ -48,11 +49,35 @@ const ROUTES: ReadonlyArray<{ route: string; expected: Expected }> = [
 			collaboration: "55",
 		},
 	},
+	{
+		route: "no-codesign",
+		expected: {
+			tier: "Partial Stabilization",
+			met: 4,
+			townWater: "84%",
+			waterGap: "5 percentage points",
+			newCases: "10",
+			untreated: "2",
+			collaboration: "45",
+		},
+	},
+	{
+		route: "do-nothing",
+		expected: {
+			tier: "Unfinished Recovery",
+			met: 0,
+			townWater: "54%",
+			waterGap: "65 percentage points",
+			newCases: "16",
+			untreated: "12",
+			collaboration: "45",
+		},
+	},
 ];
 
 for (const { route, expected } of ROUTES) {
 	test(`plays routes/${route}.json by clicks and reaches ${expected.tier}`, async ({ page }) => {
-		await page.goto("/");
+		await startCampaign(page);
 		for (const command of readRoute(route)) await play(page, command);
 		await expectResults(page, expected);
 	});

@@ -1,6 +1,7 @@
 import { projectWeek } from "../game/simulation";
 import type { District, DistrictId, GameState } from "../game/types";
 import { tabId } from "./DistrictTabs";
+import { ModelExplainerLink } from "./ModelExplainer";
 
 type Props = Readonly<{ state: GameState; selected: DistrictId; panelId: string }>;
 
@@ -83,6 +84,7 @@ export function DistrictPanel({ state, selected, panelId }: Props) {
 				<h3 id="projection-heading">
 					Projected for Week {state.week} <span className="estimate-label">fictional estimates</span>
 				</h3>
+				<ModelExplainerLink />
 				<dl className="projection-values">
 					<div>
 						<dt>New cases</dt>
