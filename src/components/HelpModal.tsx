@@ -8,7 +8,13 @@ export function HelpModal(props: OverlayProps) {
 			<h2 id="help-heading">Help</h2>
 			<ul className="help-links">
 				<li>
-					<button type="button" onClick={(event) => open("tutorial", event.currentTarget)}>
+					<button
+						type="button"
+						onClick={() => {
+							open("tutorial", props.opener);
+							props.onClose();
+						}}
+					>
 						Show the tutorial
 					</button>
 				</li>
