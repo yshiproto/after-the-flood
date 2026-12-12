@@ -1,7 +1,9 @@
+import { ACTION_EXPLANATIONS } from "../content/copy";
 import { ACTIONS, canApplyAction, type Durability } from "../game/actions";
 import { ACTION_EFFECTS } from "../game/config";
 import { projectWeek } from "../game/simulation";
 import type { ActionKind, DistrictId, GameState } from "../game/types";
+import { ModelExplainerLink } from "./ModelExplainer";
 
 export const ACTION_LABELS: Readonly<Record<ActionKind, string>> = {
 	repairWater: "Repair water system",
@@ -71,7 +73,7 @@ function Preview({ kind, state, district }: Omit<Props, "onApply">) {
 			</ul>
 			<p className="action-projection">
 				{name} this week: {before.newCases} → {after.newCases} new, {before.untreated} → {after.untreated} untreated{" "}
-				<span className="estimate-label">fictional estimates</span>
+				<span className="estimate-label">fictional estimates</span> <ModelExplainerLink />
 			</p>
 		</>
 	);
@@ -94,6 +96,7 @@ export function ActionCard({ kind, state, district, onApply }: Props) {
 				<DurabilityIcon durability={spec.durability} />
 				{DURABILITY_LABELS[spec.durability]}
 			</p>
+			<p className="action-explanation">{ACTION_EXPLANATIONS[kind]}</p>
 			{check.allowed ? (
 				<Preview kind={kind} state={state} district={district} />
 			) : (

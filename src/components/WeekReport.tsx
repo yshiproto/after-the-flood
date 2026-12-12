@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { DISTRICT_IDS, DISTRICT_START } from "../game/config";
+import { weekNotes } from "../game/narrative";
 import type { WeekReport as Report } from "../game/types";
 import { ACTION_LABELS } from "./ActionCard";
 
@@ -120,6 +121,12 @@ export function WeekReport({ report, previous, onContinue }: Props) {
 					) : (
 						<p>No actions this week.</p>
 					)}
+				</section>
+				<section className="report-note" aria-labelledby="report-note-heading">
+					<h3 id="report-note-heading">What this week shows</h3>
+					{weekNotes(report).map((note) => (
+						<p key={note}>{note}</p>
+					))}
 				</section>
 				<div className="dialog-actions">
 					<button ref={continueButton} type="button" className="primary" onClick={onContinue}>

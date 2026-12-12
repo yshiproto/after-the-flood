@@ -1,9 +1,12 @@
+import type { RefObject } from "react";
 import { CAMPAIGN } from "../game/config";
 import type { GameState } from "../game/types";
+import { useOpenOverlay } from "./Overlay";
 
-type Props = Readonly<{ state: GameState }>;
+type Props = Readonly<{ state: GameState; helpRef: RefObject<HTMLButtonElement | null> }>;
 
-export function TopBar({ state }: Props) {
+export function TopBar({ state, helpRef }: Props) {
+	const open = useOpenOverlay();
 	const stats = [
 		{ id: "week", label: "Week", value: `${state.week} of ${CAMPAIGN.weeks}` },
 		{ id: "credits", label: "Credits", value: String(state.credits) },
@@ -23,6 +26,9 @@ export function TopBar({ state }: Props) {
 					</div>
 				))}
 			</dl>
+			<button type="button" ref={helpRef} className="help-button" onClick={(event) => open("help", event.currentTarget)}>
+				Help
+			</button>
 		</header>
 	);
 }
