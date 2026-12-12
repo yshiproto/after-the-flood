@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState, type ComponentType } from "react";
 import { flushSync } from "react-dom";
 import { ActionPanel } from "../components/ActionPanel";
 import { DebugPanel } from "../components/DebugPanel";
@@ -7,23 +7,45 @@ import { DistrictTabs } from "../components/DistrictTabs";
 import { EndWeekBar } from "../components/EndWeekBar";
 import { EventLog } from "../components/EventLog";
 import { GameMap, type MapHandle } from "../components/GameMap";
+import { HelpModal } from "../components/HelpModal";
+import { ModelExplainer } from "../components/ModelExplainer";
+import { OverlayOpener, type OverlayKind, type OverlayProps } from "../components/Overlay";
 import { Results } from "../components/Results";
+import { Sources } from "../components/Sources";
+import { TitleScreen } from "../components/TitleScreen";
 import { TopBar } from "../components/TopBar";
+import { Tutorial } from "../components/Tutorial";
 import { WeekReport } from "../components/WeekReport";
 import { mapDistricts } from "../game/config";
+import { OPENING } from "../game/narrative";
 import type { DistrictId } from "../game/types";
 import { useGame } from "./useGame";
 import "../styles/tokens.css";
 import "../styles/app.css";
+import "../styles/teach.css";
 
 const DISTRICT_PANEL_ID = "district-panel";
 const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 
+type Screen = "title" | "game";
+
+type ActiveOverlay = Readonly<{ kind: OverlayKind; opener: HTMLElement | null }>;
+
+const OVERLAYS: Readonly<Record<OverlayKind, ComponentType<OverlayProps>>> = {
+	tutorial: Tutorial,
+	help: HelpModal,
+	explainer: ModelExplainer,
+	sources: Sources,
+};
+
 export function App() {
 	const { state, dispatch } = useGame();
+	const [screen, setScreen] = useState<Screen>("title");
+	const [overlays, setOverlays] = useState<readonly ActiveOverlay[]>([]);
 	const [selected, setSelected] = useState<DistrictId>("harbor");
 	const map = useRef<MapHandle>(null);
 	const endWeekButton = useRef<HTMLButtonElement>(null);
+	const helpButton = useRef<HTMLButtonElement>(null);
 	const report = state.phase === "report" ? state.history.at(-1) : undefined;
 
 	const returnToPlanning = (command: "continue" | "reset") => {
@@ -31,10 +53,42 @@ export function App() {
 		endWeekButton.current?.focus({ preventScroll: true });
 	};
 
+	const openOverlay = useCallback((kind: OverlayKind, opener: HTMLElement | null) => {
+		setOverlays((open) => (open.some((overlay) => overlay.kind === kind) ? open : [...open, { kind, opener }]));
+	}, []);
+	const focusHelp = useCallback(() => helpButton.current, []);
+
+	const overlayLayer = overlays.map(({ kind, opener }) => {
+		const Content = OVERLAYS[kind];
+		return (
+			<Content
+				key={kind}
+				opener={opener}
+				fallbackFocus={focusHelp}
+				onClose={() => setOverlays((open) => open.filter((overlay) => overlay.kind !== kind))}
+			/>
+		);
+	});
+
+	if (screen === "title") {
+		return (
+			<OverlayOpener value={openOverlay}>
+				<TitleScreen
+					onPlay={(opener) => {
+						dispatch({ type: "reset" });
+						setScreen("game");
+						openOverlay("tutorial", opener);
+					}}
+				/>
+				{overlayLayer}
+			</OverlayOpener>
+		);
+	}
+
 	return (
-		<>
+		<OverlayOpener value={openOverlay}>
 			<div className="app" inert={report !== undefined}>
-				<TopBar state={state} />
+				<TopBar state={state} helpRef={helpButton} />
 				{state.phase === "results" ? (
 					<Results
 						state={state}
@@ -46,6 +100,7 @@ export function App() {
 				) : (
 					<main className="game-layout">
 						<div className="map-column">
+							{state.week === 1 && state.phase === "planning" && <p className="opening-line">{OPENING}</p>}
 							<GameMap
 								ref={map}
 								selected={selected}
@@ -77,6 +132,7 @@ export function App() {
 					onContinue={() => returnToPlanning("continue")}
 				/>
 			)}
-		</>
+			{overlayLayer}
+		</OverlayOpener>
 	);
 }

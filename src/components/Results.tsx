@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
+import { REFLECTION_QUESTIONS, TIER_EXPLANATIONS } from "../content/copy";
 import { DISTRICT_IDS, DISTRICT_START } from "../game/config";
 import { evaluateEnding } from "../game/scoring";
 import type { Comparison, GameState, TargetId, Tier } from "../game/types";
+import { useOpenOverlay } from "./Overlay";
 
 type Props = Readonly<{ state: GameState; onReplay: () => void }>;
 
@@ -28,6 +30,7 @@ export function Results({ state, onReplay }: Props) {
 	const heading = useRef<HTMLHeadingElement>(null);
 	const ending = evaluateEnding(state);
 	const finalWeek = state.history.at(-1);
+	const open = useOpenOverlay();
 
 	useEffect(() => {
 		heading.current?.focus();
@@ -43,6 +46,7 @@ export function Results({ state, onReplay }: Props) {
 				<p className="results-met" data-met={ending.met}>
 					{ending.met} of {ending.targets.length} targets met
 				</p>
+				<p className="results-explanation">{TIER_EXPLANATIONS[ending.tier]}</p>
 			</header>
 			<section aria-labelledby="results-targets-heading">
 				<h3 id="results-targets-heading">Final targets</h3>
@@ -110,11 +114,22 @@ export function Results({ state, onReplay }: Props) {
 					</table>
 				</section>
 			)}
+			<section className="results-reflection" aria-labelledby="results-reflection-heading">
+				<h3 id="results-reflection-heading">Reflect</h3>
+				<ol>
+					{REFLECTION_QUESTIONS.map((question) => (
+						<li key={question}>{question}</li>
+					))}
+				</ol>
+			</section>
 			<p className="estimate-note">
 				<span className="estimate-label">fictional estimates</span> Case numbers come from a simplified model, not a
 				prediction.
 			</p>
 			<div className="dialog-actions">
+				<button type="button" onClick={(event) => open("sources", event.currentTarget)}>
+					Sources
+				</button>
 				<button type="button" className="primary" onClick={onReplay}>
 					Replay
 				</button>

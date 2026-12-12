@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { play, readRoute } from "./play";
+import { startCampaign } from "./start";
 
 const REFERENCE = readRoute("reference");
 const WEEK_ONE = REFERENCE.slice(0, REFERENCE.findIndex((command) => command.type === "continue") + 1);
 
 test("a disabled card shows cost, durability, and reason with no effects or projection", async ({ page }) => {
-	await page.goto("/");
+	await startCampaign(page);
 	for (const command of WEEK_ONE) await play(page, command);
 	await page.getByRole("tab", { name: "Harbor" }).click();
 
@@ -24,7 +25,7 @@ test("a disabled card shows cost, durability, and reason with no effects or proj
 test("End Week confirm focuses Keep planning, the report traps Tab, and Continue returns focus to End Week", async ({
 	page,
 }) => {
-	await page.goto("/");
+	await startCampaign(page);
 	const endWeek = page.getByRole("button", { name: "End Week", exact: true });
 	await endWeek.click();
 	const confirm = page.getByRole("dialog", { name: "End Week 1?" });
@@ -46,7 +47,7 @@ test("End Week confirm focuses Keep planning, the report traps Tab, and Continue
 
 test("Replay scrolls to the top and focuses End Week", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 600 });
-	await page.goto("/");
+	await startCampaign(page);
 	for (const command of REFERENCE) await play(page, command);
 	const replay = page.getByRole("button", { name: "Replay" });
 	await replay.scrollIntoViewIfNeeded();
@@ -58,7 +59,7 @@ test("Replay scrolls to the top and focuses End Week", async ({ page }) => {
 });
 
 test("the event log is a named, keyboard-focusable region with a focus ring", async ({ page }) => {
-	await page.goto("/");
+	await startCampaign(page);
 	const log = page.getByRole("region", { name: "Event log" });
 	await expect(log).toHaveAttribute("tabindex", "0");
 	const before = await log.evaluate((element) => getComputedStyle(element).boxShadow);
